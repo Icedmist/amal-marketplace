@@ -8,10 +8,12 @@ import 'config/brand.dart';
 import 'config/supabase_config.dart';
 import 'screens/shell_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'services/admin_service.dart';
 import 'services/catalog_service.dart';
 import 'services/order_api.dart';
 import 'state/auth_state.dart';
 import 'state/cart_state.dart';
+import 'state/setup_state.dart';
 import 'state/wishlist_state.dart';
 import 'theme/app_theme.dart';
 
@@ -46,6 +48,7 @@ class AmalApp extends StatelessWidget {
       providers: [
         Provider<SupabaseClient>.value(value: supabase),
         Provider<CatalogService>(create: (_) => CatalogService(supabase)),
+        Provider<AdminService>(create: (_) => SupabaseAdminService(supabase)),
         Provider<OrderApi>(
           create: (_) => MobileOrderApi(
             supabase: supabase,
@@ -55,6 +58,7 @@ class AmalApp extends StatelessWidget {
         ChangeNotifierProvider<AuthController>(
           create: (_) => SupabaseAuthController(supabase),
         ),
+        ChangeNotifierProvider(create: (_) => SetupState(prefs)),
         ChangeNotifierProvider(create: (_) => CartState(prefs)),
         ChangeNotifierProvider(create: (_) => WishlistState(prefs)),
       ],

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/brand.dart';
 import '../theme/app_theme.dart';
+import 'setup_screen.dart';
 import 'shell_screen.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -108,14 +109,19 @@ class WelcomeScreen extends StatelessWidget {
                 const Spacer(),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
+                  child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AmalColors.gold,
                       foregroundColor: AmalColors.navyDeep,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
-                    onPressed: () => _continue(context),
-                    child: const Text('Continue as Guest'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SetupScreen()),
+                      );
+                    },
+                    icon: const Icon(Icons.tune_rounded),
+                    label: const Text('Set up AMAL app'),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -127,13 +133,24 @@ class WelcomeScreen extends StatelessWidget {
                       side: BorderSide(
                         color: Colors.white.withValues(alpha: 0.45),
                       ),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      padding: const EdgeInsets.symmetric(vertical: 15),
+                    ),
+                    onPressed: () => _continue(context),
+                    child: const Text('Continue as Guest'),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Center(
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AmalColors.goldSoft,
                     ),
                     onPressed: () => launchUrl(
                       Uri.parse(AmalBrand.webAppUrl),
                       mode: LaunchMode.externalApplication,
                     ),
-                    child: const Text('Visit web shop'),
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: const Text('Visit web shop'),
                   ),
                 ),
               ],

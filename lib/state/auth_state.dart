@@ -23,6 +23,8 @@ abstract class AuthController extends ChangeNotifier {
 
   String? get phone;
 
+  bool get isAdmin;
+
   bool get isSignedIn => userId != null;
 
   Future<void> signIn({required String email, required String password});
@@ -54,6 +56,7 @@ class SupabaseAuthController extends AuthController {
       if (next == null) {
         _profileName = null;
         _profilePhone = null;
+        _hasAdminRole = false;
         notifyListeners();
       } else if (changed || _profileName == null) {
         unawaited(_loadProfile());
@@ -70,6 +73,7 @@ class SupabaseAuthController extends AuthController {
   User? _user;
   String? _profileName;
   String? _profilePhone;
+  bool _hasAdminRole = false;
 
   @override
   String? get userId => _user?.id;
@@ -79,6 +83,13 @@ class SupabaseAuthController extends AuthController {
 
   @override
   String? get phone => _profilePhone ?? _user?.userMetadata?['phone'] as String?;
+
+  @override
+  bool get isAdmin {
+    if (_user == null) return false;
+    final mail = (_user?.email ?? '').trim().toLowerCase();
+    return _hasAdminRole || mail == AmalBrand.adminEmail.toLowerCase();
+  }
 
   @override
   String? get displayName {
@@ -93,17 +104,29 @@ class SupabaseAuthController extends AuthController {
     final id = _user?.id;
     if (id == null) return;
     try {
-      final row = await _supabase
-          .from('profiles')
-          .select('full_name,phone')
-          .eq('id', id)
-          .maybeSingle();
+      final results = await Future.wait<dynamic>([
+        _supabase
+            .from('profiles')
+            .select('full_name,phone')
+            .eq('id', id)
+            .maybeSingle(),
+        _supabase
+            .from('user_roles')
+            .select('role')
+            .eq('user_id', id)
+            .eq('role', 'admin')
+            .maybeSingle(),
+      ]);
       if (_user?.id != id) return;
+      final row = results[0] as Map<String, dynamic>?;
+      final roleRow = results[1] as Map<String, dynamic>?;
       _profileName = row?['full_name'] as String?;
       _profilePhone = row?['phone'] as String?;
+      _hasAdminRole = roleRow != null;
       notifyListeners();
     } catch (_) {
-      // Profile data is a nice-to-have; auth still works without it.
+      // Profile/role lookup is a UI hint; database RLS still enforces access.
+      if (_user?.id == id) notifyListeners();
     }
   }
 
@@ -225,6 +248,7 @@ class SupabaseAuthController extends AuthController {
     _user = null;
     _profileName = null;
     _profilePhone = null;
+    _hasAdminRole = false;
     notifyListeners();
   }
 

@@ -5,6 +5,7 @@ class AmalBrand {
   static const fullName = 'Ahmad Market Link';
   static const tagline = "Nigeria's trusted marketplace";
   static const supportEmail = 'imamahmadumar9@gmail.com';
+  static const adminEmail = 'imamahmadumar9@gmail.com';
   static const webAppUrl = 'https://amal-market-place.lovable.app';
 
   static const offices = [

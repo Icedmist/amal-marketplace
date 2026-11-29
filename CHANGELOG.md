@@ -5,6 +5,30 @@ All notable versioned releases of the AMAL Flutter Android app.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [1.3.0] — 2026-11-29
+
+### Added
+
+- Native Admin Dashboard (`lib/screens/admin/`) gated on Supabase admin role (`user_roles` + founder rule):
+  - **Overview**: monthly revenue & MoM delta, store KPIs, low/out-of-stock quick restock, best sellers, and recent orders
+  - **Orders**: search, order/payment status filters, live status updates, mark-as-paid action, and Call/WhatsApp customer shortcuts
+  - **Products**: full create/edit/archive/delete, quick stock adjustment, variants, media URL preview, and merchandising flags
+  - **Categories**: create, edit, sort order, visibility toggle, and delete with product count warning
+  - **Promotions**: full management of Coupons, Homepage Banners, and Flash Sales
+  - **Sellers**: approve, suspend, or reject seller registrations and moderate seller-submitted products
+  - **Customers & Reviews**: customer directory with total spend/order metrics and review moderation
+  - **Finance**: monthly revenue breakdown, Paystack verification log, AMAL commission summary, and seller settlements view
+  - **Store Setup**: interactive Store Setup Checklist, live Notification Settings editor (`notification_settings`), marketplace commission rules overview, and Admin Audit Log
+- Guided multi-step App Setup screens (`lib/screens/setup_screen.dart`, `lib/state/setup_state.dart`) for role selection (Shopper or Admin), default Nigerian delivery state/city with free-delivery zone chips, alert preferences, and Supabase sync
+- Checkout pre-fills saved setup location and delivery method; Account screen displays an Admin Dashboard launch banner for administrators and an "App setup & preferences" shortcut
+
+### Changed
+
+- `WelcomeScreen` now highlights the guided "Set up AMAL app" flow alongside "Continue as Guest" and "Visit web shop"
+- Version bumped to `1.3.0+4`
+
+[1.3.0]: https://github.com/Icedmist/amal-marketplace/releases/tag/v1.3.0
+
 ## [1.2.0] — 2026-11-27
 
 ### Added
