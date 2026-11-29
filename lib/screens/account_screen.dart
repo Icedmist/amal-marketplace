@@ -11,8 +11,10 @@ import '../state/auth_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/money_text.dart';
 import 'about_screen.dart';
+import 'admin/admin_dashboard_screen.dart';
 import 'auth_screen.dart';
 import 'order_detail_screen.dart';
+import 'setup_screen.dart';
 
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
@@ -141,6 +143,19 @@ class _SignedInAccountState extends State<_SignedInAccount> {
         appBar: AppBar(
           title: const Text('Account'),
           actions: [
+            if (auth.isAdmin)
+              IconButton(
+                tooltip: 'Admin Dashboard',
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const AdminDashboardScreen(),
+                  ),
+                ),
+                icon: const Icon(
+                  Icons.admin_panel_settings_rounded,
+                  color: AmalColors.navy,
+                ),
+              ),
             IconButton(
               tooltip: 'Sign out',
               onPressed: _signOut,
@@ -204,6 +219,63 @@ class _SignedInAccountState extends State<_SignedInAccount> {
                 ],
               ),
             ),
+            if (auth.isAdmin)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AdminDashboardScreen(),
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: const LinearGradient(
+                        colors: [AmalColors.navyDeep, AmalColors.navy],
+                      ),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.admin_panel_settings_rounded,
+                          color: AmalColors.goldSoft,
+                          size: 24,
+                        ),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Admin Dashboard',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              Text(
+                                'Manage orders, products, sellers, promos & store setup',
+                                style: TextStyle(
+                                  color: AmalColors.goldSoft,
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             const Expanded(
               child: TabBarView(
                 children: [
@@ -1105,6 +1177,20 @@ class _SupportSections extends StatelessWidget {
                   .toList(),
             ),
           ],
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.tune_rounded),
+          title: const Text('App setup & preferences'),
+          subtitle: const Text('Delivery area, role & alert settings'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const SetupScreen(fromSettings: true),
+              ),
+            );
+          },
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,

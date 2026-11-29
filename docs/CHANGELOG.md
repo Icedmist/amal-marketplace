@@ -5,6 +5,27 @@ Keep newest entries at the top. Link PRs/commits when available.
 
 ---
 
+## 2026-11-29 — v1.3.0: Admin dashboard and guided setup screens
+
+**Why:** Administrators needed full mobile store management and first-time users needed guided onboarding for delivery zones, alerts, and admin access directly inside the Android app.
+
+### Changes
+
+1. **Admin role & service layer**
+   - `lib/state/auth_state.dart`: added `isAdmin` check against `user_roles` (`role = 'admin'`) and founder email `AmalBrand.adminEmail`.
+   - `lib/models/admin_models.dart` & `lib/services/admin_service.dart`: live Supabase admin service covering overview metrics, orders, products, categories, coupons, banners, flash sales, sellers & seller product reviews, customers, product reviews, payments/revenue/settlements, notification settings, marketplace settings, and audit logs.
+2. **Native Admin Dashboard (`lib/screens/admin/`)**
+   - `AdminDashboardScreen` with strict `isAdmin` access guard and 10 tabs: Overview, Orders, Products (+ `AdminProductFormScreen`), Categories, Promotions, Sellers, Customers, Reviews, Finance, and Setup.
+3. **Guided Setup screens**
+   - `lib/state/setup_state.dart`: persisted setup state (role, default Nigerian state/city/street, delivery method, alert toggles) with Supabase sync for signed-in users.
+   - `lib/screens/setup_screen.dart`: 4-step guided setup wizard accessible from `WelcomeScreen`, `AccountScreen`, and Admin Setup.
+   - `lib/screens/checkout_screen.dart`: pre-fills default delivery state, city, street, and delivery method from `SetupState`.
+4. **Tests**
+   - Extended `test/support/fakes.dart` with `FakeAdminService` and `isAdmin` support.
+   - Added `test/admin_and_setup_test.dart` covering `SetupState`, `SetupScreen`, `AdminDashboardScreen` access guard and tabs, and `AccountScreen` admin entry.
+
+---
+
 ## 2026-11-27 — Shopper accounts, server-validated checkout and order tracking
 
 **Why:** The Flutter app was guest-only and WhatsApp-only, while the web app

@@ -7,6 +7,7 @@ import '../models/order.dart';
 import '../services/order_api.dart';
 import '../state/auth_state.dart';
 import '../state/cart_state.dart';
+import '../state/setup_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/money_text.dart';
 import 'auth_screen.dart';
@@ -54,6 +55,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     _nameController.text = auth.displayName ?? '';
     _phoneController.text = auth.phone ?? '';
     _emailController.text = auth.email ?? '';
+    try {
+      final setup = context.read<SetupState>();
+      _state = setup.preferredState;
+      _methodId = setup.preferredDeliveryMethod;
+      if (setup.preferredCity.isNotEmpty) {
+        _cityController.text = setup.preferredCity;
+      }
+      if (setup.preferredStreet.isNotEmpty) {
+        _addressController.text = setup.preferredStreet;
+      }
+    } catch (_) {
+      // Optional in isolated widget tests.
+    }
   }
 
   @override
