@@ -9,6 +9,7 @@ import 'package:amal_marketplace/services/order_api.dart';
 import 'package:amal_marketplace/state/auth_state.dart';
 import 'package:amal_marketplace/state/cart_state.dart';
 import 'package:amal_marketplace/state/wishlist_state.dart';
+import 'package:amal_marketplace/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -214,5 +215,70 @@ void main() {
     expect(find.text('Full name is required'), findsOneWidget);
     expect(cart.itemCount, 2);
     expect(api.lastRequest, isNull);
+  });
+
+  testWidgets('product variant chips use readable contrast when selected', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2700);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final product = buildProduct(
+      stock: 4,
+      colors: const ['Black', 'Gold'],
+      sizes: const ['M', 'L'],
+    );
+    final service = FakeCatalogService(products: [product]);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          Provider<CatalogService>.value(value: service),
+          Provider<OrderApi>.value(value: FakeOrderApi()),
+          ChangeNotifierProvider<AuthController>.value(
+            value: FakeAuthController(),
+          ),
+          ChangeNotifierProvider<CartState>.value(value: CartState(prefs)),
+          ChangeNotifierProvider<WishlistState>.value(
+            value: WishlistState(prefs),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AmalTheme.light(),
+          home: ProductDetailScreen(slug: product.slug, preview: product),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Black'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    ChoiceChip chipFor(String label) => tester.widget<ChoiceChip>(
+      find.ancestor(of: find.text(label), matching: find.byType(ChoiceChip)),
+    );
+
+    expect(chipFor('Black').selected, isFalse);
+    expect(chipFor('Black').labelStyle?.color, AmalColors.ink);
+    expect(chipFor('M').labelStyle?.color, AmalColors.ink);
+
+    await tester.tap(find.text('Black'));
+    await tester.tap(find.text('M'));
+    await tester.pumpAndSettle();
+
+    expect(chipFor('Black').selected, isTrue);
+    expect(chipFor('Black').selectedColor, AmalColors.navy);
+    expect(chipFor('Black').labelStyle?.color, Colors.white);
+    expect(chipFor('Gold').labelStyle?.color, AmalColors.ink);
+
+    expect(chipFor('M').selected, isTrue);
+    expect(chipFor('M').selectedColor, AmalColors.navy);
+    expect(chipFor('M').labelStyle?.color, Colors.white);
+    expect(chipFor('M').checkmarkColor, Colors.white);
+    expect(chipFor('L').labelStyle?.color, AmalColors.ink);
   });
 }

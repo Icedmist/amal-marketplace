@@ -83,9 +83,26 @@ class AmalTheme {
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: Colors.white,
         selectedColor: AmalColors.navy,
-        labelStyle: GoogleFonts.dmSans(fontWeight: FontWeight.w600),
+        checkmarkColor: Colors.white,
+        labelStyle: WidgetStateTextStyle.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return GoogleFonts.dmSans(
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: selected ? Colors.white : AmalColors.ink,
+          );
+        }),
+        secondaryLabelStyle: GoogleFonts.dmSans(
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-        side: const BorderSide(color: Color(0xFFE2E6EE)),
+        side: WidgetStateBorderSide.resolveWith((states) {
+          return BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? AmalColors.navy
+                : const Color(0xFFE2E6EE),
+          );
+        }),
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
