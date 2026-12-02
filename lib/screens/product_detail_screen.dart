@@ -232,16 +232,49 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        children: product.colors
-                            .map(
-                              (color) => ChoiceChip(
-                                label: Text(color),
-                                selected: _selectedColor == color,
-                                onSelected: (_) =>
-                                    setState(() => _selectedColor = color),
-                              ),
-                            )
-                            .toList(),
+                        children: product.colors.map((color) {
+                          final selected = _selectedColor == color;
+                          final swatch = _resolveColorSwatch(color);
+                          return ChoiceChip(
+                            avatar: swatch == null
+                                ? null
+                                : Container(
+                                    width: 14,
+                                    height: 14,
+                                    decoration: BoxDecoration(
+                                      color: swatch,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: selected
+                                            ? Colors.white.withValues(
+                                                alpha: 0.85,
+                                              )
+                                            : const Color(0xFFCBD4E1),
+                                        width: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                            label: Text(color),
+                            selected: selected,
+                            showCheckmark: swatch == null,
+                            checkmarkColor: Colors.white,
+                            backgroundColor: Colors.white,
+                            selectedColor: AmalColors.navy,
+                            side: BorderSide(
+                              color: selected
+                                  ? AmalColors.navy
+                                  : const Color(0xFFE2E6EE),
+                            ),
+                            labelStyle: TextStyle(
+                              color: selected ? Colors.white : AmalColors.ink,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                            ),
+                            onSelected: (_) =>
+                                setState(() => _selectedColor = color),
+                          );
+                        }).toList(),
                       ),
                     ],
                     if (product.sizes.isNotEmpty) ...[
@@ -251,16 +284,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        children: product.sizes
-                            .map(
-                              (size) => ChoiceChip(
-                                label: Text(size),
-                                selected: _selectedSize == size,
-                                onSelected: (_) =>
-                                    setState(() => _selectedSize = size),
-                              ),
-                            )
-                            .toList(),
+                        children: product.sizes.map((size) {
+                          final selected = _selectedSize == size;
+                          return ChoiceChip(
+                            label: Text(size),
+                            selected: selected,
+                            checkmarkColor: Colors.white,
+                            backgroundColor: Colors.white,
+                            selectedColor: AmalColors.navy,
+                            side: BorderSide(
+                              color: selected
+                                  ? AmalColors.navy
+                                  : const Color(0xFFE2E6EE),
+                            ),
+                            labelStyle: TextStyle(
+                              color: selected ? Colors.white : AmalColors.ink,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                            ),
+                            onSelected: (_) =>
+                                setState(() => _selectedSize = size),
+                          );
+                        }).toList(),
                       ),
                     ],
                     if (product.inStock) ...[
@@ -370,6 +416,89 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       },
     );
   }
+}
+
+Color? _resolveColorSwatch(String raw) {
+  final value = raw.trim().toLowerCase();
+  if (value.isEmpty) return null;
+
+  final hexMatch = RegExp(r'^#?([0-9a-f]{6}|[0-9a-f]{3})$').firstMatch(value);
+  if (hexMatch != null) {
+    var hex = hexMatch.group(1)!;
+    if (hex.length == 3) {
+      hex = hex.split('').map((c) => '$c$c').join();
+    }
+    final parsed = int.tryParse(hex, radix: 16);
+    if (parsed != null) return Color(0xFF000000 | parsed);
+  }
+
+  const swatches = <String, Color>{
+    'black': Color(0xFF1A1A1A),
+    'matte black': Color(0xFF222222),
+    'jet black': Color(0xFF111111),
+    'white': Color(0xFFFFFFFF),
+    'off white': Color(0xFFF7F5F0),
+    'ivory': Color(0xFFFFFFF0),
+    'cream': Color(0xFFF5ECD7),
+    'beige': Color(0xFFD9C7A8),
+    'champagne': Color(0xFFEBD7B2),
+    'gold': Color(0xFFD4AF37),
+    'rose gold': Color(0xFFB76E79),
+    'silver': Color(0xFFC0C5CE),
+    'grey': Color(0xFF80868F),
+    'gray': Color(0xFF80868F),
+    'dark grey': Color(0xFF4A4F57),
+    'dark gray': Color(0xFF4A4F57),
+    'space gray': Color(0xFF535861),
+    'space grey': Color(0xFF535861),
+    'graphite': Color(0xFF3E424B),
+    'titanium': Color(0xFF878681),
+    'red': Color(0xFFD32F2F),
+    'crimson': Color(0xFF9E1B32),
+    'maroon': Color(0xFF7B1E2B),
+    'wine': Color(0xFF722F37),
+    'burgundy': Color(0xFF6D1D34),
+    'blue': Color(0xFF1E64D8),
+    'navy': Color(0xFF0F2A5C),
+    'navy blue': Color(0xFF0F2A5C),
+    'royal blue': Color(0xFF2457C5),
+    'sky blue': Color(0xFF5CB6F9),
+    'light blue': Color(0xFF7AC1F5),
+    'dark blue': Color(0xFF132D5E),
+    'midnight': Color(0xFF19243B),
+    'midnight blue': Color(0xFF19243B),
+    'teal': Color(0xFF008080),
+    'cyan': Color(0xFF00ACC1),
+    'turquoise': Color(0xFF30D5C8),
+    'green': Color(0xFF2E7D32),
+    'dark green': Color(0xFF1B5E20),
+    'olive': Color(0xFF6B7B3A),
+    'mint': Color(0xFF7AD6B1),
+    'lime': Color(0xFF9CCC65),
+    'yellow': Color(0xFFFBC02D),
+    'mustard': Color(0xFFD4A017),
+    'orange': Color(0xFFEF6C00),
+    'peach': Color(0xFFFFB085),
+    'coral': Color(0xFFFF6F61),
+    'pink': Color(0xFFEC407A),
+    'hot pink': Color(0xFFE91E63),
+    'baby pink': Color(0xFFF8BBD0),
+    'purple': Color(0xFF7B1FA2),
+    'violet': Color(0xFF7E57C2),
+    'lavender': Color(0xFFB39DDB),
+    'brown': Color(0xFF6D4C41),
+    'coffee': Color(0xFF5C4033),
+    'tan': Color(0xFFD2B48C),
+    'khaki': Color(0xFFBDB089),
+  };
+
+  final exact = swatches[value];
+  if (exact != null) return exact;
+
+  for (final entry in swatches.entries) {
+    if (value.contains(entry.key)) return entry.value;
+  }
+  return null;
 }
 
 class _SectionTitle extends StatelessWidget {
