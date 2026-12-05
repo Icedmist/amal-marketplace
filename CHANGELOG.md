@@ -5,6 +5,22 @@ All notable versioned releases of the AMAL Flutter Android app.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [1.5.0] — 2026-12-05
+
+### Added
+
+- **In-App Updates** (`lib/services/update_service.dart`, `lib/widgets/update_dialog.dart`):
+  - Native **Google Play Core In-App Updates** (`in_app_update`: flexible & immediate update flows) when installed from Google Play Store
+  - Automatic **GitHub Releases** fallback check for direct-download Android APK installs, respecting dismissed versions
+  - Automatic silent check on app launch (`ShellScreen`) and manual **Check for updates** option in `AccountScreen` showing the current installed version (`package_info_plus`)
+
+### Changed
+
+- Added Play Core ProGuard keep rules in `android/app/proguard-rules.pro`
+- Version bumped to `1.5.0+6`
+
+[1.5.0]: https://github.com/Icedmist/amal-marketplace/releases/tag/v1.5.0
+
 ## [1.4.0] — 2026-12-05
 
 ### Added

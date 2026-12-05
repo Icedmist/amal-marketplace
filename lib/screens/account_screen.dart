@@ -7,11 +7,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/brand.dart';
 import '../models/order.dart';
 import '../services/order_api.dart';
+import '../services/update_service.dart';
 import '../state/alerts_state.dart';
 import '../state/auth_state.dart';
 import '../state/locale_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/money_text.dart';
+import '../widgets/update_dialog.dart';
 import 'about_screen.dart';
 import 'admin/admin_dashboard_screen.dart';
 import 'auth_screen.dart';
@@ -1251,6 +1253,7 @@ class _SupportSections extends StatelessWidget {
           ],
         ),
         _LanguageTile(),
+        const _UpdateCheckTile(),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.tune_rounded),
@@ -1286,6 +1289,66 @@ class _SupportSections extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _UpdateCheckTile extends StatefulWidget {
+  const _UpdateCheckTile();
+
+  @override
+  State<_UpdateCheckTile> createState() => _UpdateCheckTileState();
+}
+
+class _UpdateCheckTileState extends State<_UpdateCheckTile> {
+  bool _checking = false;
+  String? _version;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final v = await context.read<UpdateService>().currentVersion();
+      if (mounted) setState(() => _version = v);
+    } catch (_) {}
+  }
+
+  Future<void> _check() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    try {
+      await checkAndPromptForUpdate(context, manual: true);
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    try {
+      context.read<UpdateService>();
+    } catch (_) {
+      return const SizedBox.shrink();
+    }
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.system_update_outlined),
+      title: const Text('Check for updates'),
+      subtitle: Text(
+        _version == null ? 'Play Store & AMAL releases' : 'Current version v$_version',
+      ),
+      trailing: _checking
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.chevron_right),
+      onTap: _checking ? null : _check,
     );
   }
 }
