@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../state/alerts_state.dart';
 import '../state/cart_state.dart';
+import '../state/locale_state.dart';
 import '../state/wishlist_state.dart';
 import '../theme/app_theme.dart';
 import 'account_screen.dart';
@@ -26,6 +28,24 @@ class _ShellScreenState extends State<ShellScreen> {
   Widget build(BuildContext context) {
     final cartCount = context.watch<CartState>().itemCount;
     final wishCount = context.watch<WishlistState>().count;
+    int unreadAlerts = 0;
+    String? bannerTitle;
+    String? bannerBody;
+    AlertsState? alertsState;
+    try {
+      alertsState = context.watch<AlertsState>();
+      unreadAlerts = alertsState.unreadCount;
+      bannerTitle = alertsState.latestBannerTitle;
+      bannerBody = alertsState.latestBannerBody;
+    } catch (_) {}
+
+    String tr(String key, String fallback) {
+      try {
+        return context.watch<LocaleState>().t(key);
+      } catch (_) {
+        return fallback;
+      }
+    }
 
     final pages = [
       HomeScreen(onBrowseAll: () => setState(() => _index = 1)),
@@ -36,22 +56,69 @@ class _ShellScreenState extends State<ShellScreen> {
     ];
 
     return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
+      body: Column(
+        children: [
+          if (bannerTitle != null)
+            SafeArea(
+              bottom: false,
+              child: Material(
+                color: AmalColors.navy,
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(
+                    Icons.notifications_active,
+                    color: AmalColors.goldSoft,
+                  ),
+                  title: Text(
+                    bannerTitle,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                  subtitle: (bannerBody ?? '').isEmpty
+                      ? null
+                      : Text(
+                          bannerBody!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AmalColors.goldSoft,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white, size: 18),
+                    onPressed: () => alertsState?.dismissBanner(),
+                  ),
+                  onTap: () {
+                    alertsState?.dismissBanner();
+                    setState(() => _index = 4);
+                  },
+                ),
+              ),
+            ),
+          Expanded(
+            child: IndexedStack(index: _index, children: pages),
+          ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
         backgroundColor: Colors.white,
         indicatorColor: AmalColors.gold.withValues(alpha: 0.22),
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: tr('home', 'Home'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront_rounded),
-            label: 'Shop',
+          NavigationDestination(
+            icon: const Icon(Icons.storefront_outlined),
+            selectedIcon: const Icon(Icons.storefront_rounded),
+            label: tr('shop', 'Shop'),
           ),
           NavigationDestination(
             icon: Badge(
@@ -64,7 +131,7 @@ class _ShellScreenState extends State<ShellScreen> {
               label: Text('$wishCount'),
               child: const Icon(Icons.favorite),
             ),
-            label: 'Wishlist',
+            label: tr('wishlist', 'Wishlist'),
           ),
           NavigationDestination(
             icon: Badge(
@@ -77,12 +144,20 @@ class _ShellScreenState extends State<ShellScreen> {
               label: Text('$cartCount'),
               child: const Icon(Icons.shopping_bag),
             ),
-            label: 'Cart',
+            label: tr('cart', 'Cart'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Account',
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: unreadAlerts > 0,
+              label: Text('$unreadAlerts'),
+              child: const Icon(Icons.person_outline),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: unreadAlerts > 0,
+              label: Text('$unreadAlerts'),
+              child: const Icon(Icons.person),
+            ),
+            label: tr('account', 'Account'),
           ),
         ],
       ),

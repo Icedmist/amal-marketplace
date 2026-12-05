@@ -4,17 +4,23 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/brand.dart';
 import '../models/product.dart';
 import '../models/review.dart';
 import '../services/catalog_service.dart';
+import '../state/auth_state.dart';
 import '../state/cart_state.dart';
+import '../state/locale_state.dart';
+import '../state/recommendation_state.dart';
 import '../state/wishlist_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/money_text.dart';
 import '../widgets/product_rail.dart';
+import '../widgets/share_sheet.dart';
+import 'seller_shop_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   const ProductDetailScreen({super.key, required this.slug, this.preview});
@@ -31,6 +37,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   String? _selectedColor;
   String? _selectedSize;
   int _quantity = 1;
+  bool _recordedView = false;
 
   @override
   void initState() {
@@ -38,8 +45,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     _future = _load();
   }
 
-  Future<Product?> _load() {
-    return context.read<CatalogService>().fetchProductBySlug(widget.slug);
+  Future<Product?> _load() async {
+    final product = await context.read<CatalogService>().fetchProductBySlug(
+      widget.slug,
+    );
+    if (product != null && mounted && !_recordedView) {
+      _recordedView = true;
+      _trackProductView(product);
+    }
+    return product;
+  }
+
+  void _trackProductView(Product product) {
+    try {
+      final recs = context.read<RecommendationState>();
+      String? userId;
+      SupabaseClient? supabase;
+      try {
+        userId = context.read<AuthController>().userId;
+        supabase = context.read<SupabaseClient>();
+      } catch (_) {}
+      unawaited(recs.recordView(product, supabase: supabase, userId: userId));
+    } catch (_) {
+      // Optional in isolated widget tests.
+    }
+  }
+
+  String _tr(BuildContext context, String key, String fallback) {
+    try {
+      return context.watch<LocaleState>().t(key);
+    } catch (_) {
+      return fallback;
+    }
   }
 
   void _retry() {
@@ -115,6 +152,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             title: Text(product.name, maxLines: 1),
             actions: [
               IconButton(
+                tooltip: _tr(context, 'share', 'Share'),
+                onPressed: () => showAmalShareSheet(
+                  context,
+                  title: 'Share ${product.name}',
+                  shareText:
+                      '${product.name} — ${formatNaira(product.effectivePrice)} on AMAL Market Link:',
+                  url: AmalBrand.productShareUrl(product.slug),
+                ),
+                icon: const Icon(Icons.share_outlined),
+              ),
+              IconButton(
                 onPressed: () => wishlist.toggle(product),
                 icon: Icon(
                   wished ? Icons.favorite : Icons.favorite_border,
@@ -125,24 +173,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
           body: ListView(
             children: [
-              AspectRatio(
-                aspectRatio: 1,
-                child: product.imageUrl == null
-                    ? Container(color: AmalColors.cream)
-                    : CachedNetworkImage(
-                        imageUrl: product.imageUrl!,
-                        fit: BoxFit.cover,
-                        placeholder: (_, _) =>
-                            Container(color: AmalColors.cream),
-                        errorWidget: (_, _, _) => Container(
-                          color: AmalColors.cream,
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.broken_image_outlined,
-                            color: AmalColors.muted,
-                          ),
-                        ),
-                      ),
+              _ProductImageCarousel(
+                productId: product.id,
+                primaryImageUrl: product.imageUrl,
               ),
               Padding(
                 padding: const EdgeInsets.all(20),
@@ -349,8 +382,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         label: const Text('Watch product video'),
                       ),
                     ],
-                    if (product.specifications != null &&
-                        product.specifications!.isNotEmpty) ...[
+                    if (product.sellerId != null &&
+                        product.sellerId!.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      _SellerBadgeCard(sellerId: product.sellerId!),
+                    ],
+                    if (_Specifications.hasVisibleEntries(
+                      product.specifications,
+                    )) ...[
                       const SizedBox(height: 22),
                       const _SectionTitle('Specifications'),
                       const SizedBox(height: 8),
@@ -589,6 +628,48 @@ class _Specifications extends StatelessWidget {
 
   final Map<String, dynamic> values;
 
+  static const _hiddenKeys = <String>{
+    'seo_title',
+    'seo_description',
+    'seo_keywords',
+    'keywords',
+    'meta_title',
+    'meta_description',
+    'meta_keywords',
+    'product_type',
+    'slug',
+    'tags',
+    'search_keywords',
+  };
+
+  static bool _isHiddenKey(String key) {
+    final normalized = key
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\s-]+'), '_');
+    return _hiddenKeys.contains(normalized) ||
+        normalized.startsWith('seo_') ||
+        normalized.startsWith('meta_') ||
+        normalized.contains('keyword');
+  }
+
+  static List<MapEntry<String, dynamic>> visibleEntries(
+    Map<String, dynamic>? values,
+  ) {
+    if (values == null || values.isEmpty) return const [];
+    return values.entries
+        .where(
+          (entry) =>
+              !_isHiddenKey(entry.key) &&
+              _value(entry.value).trim().isNotEmpty &&
+              _value(entry.value).trim() != '—',
+        )
+        .toList();
+  }
+
+  static bool hasVisibleEntries(Map<String, dynamic>? values) =>
+      visibleEntries(values).isNotEmpty;
+
   static String _label(String key) {
     final spaced = key.replaceAll(RegExp(r'[_-]+'), ' ').trim();
     if (spaced.isEmpty) return key;
@@ -617,9 +698,7 @@ class _Specifications extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final entries = values.entries
-        .where((entry) => _value(entry.value).trim().isNotEmpty)
-        .toList();
+    final entries = visibleEntries(values);
     if (entries.isEmpty) return const SizedBox.shrink();
 
     return Container(
@@ -959,6 +1038,264 @@ class _RelatedProductsState extends State<_RelatedProducts> {
             title: 'You may also like',
             products: products,
             onProductTap: widget.onProductTap,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ProductImageCarousel extends StatefulWidget {
+  const _ProductImageCarousel({
+    required this.productId,
+    required this.primaryImageUrl,
+  });
+
+  final String productId;
+  final String? primaryImageUrl;
+
+  @override
+  State<_ProductImageCarousel> createState() => _ProductImageCarouselState();
+}
+
+class _ProductImageCarouselState extends State<_ProductImageCarousel> {
+  static const _autoSlideInterval = Duration(milliseconds: 3500);
+
+  late final PageController _pageController;
+  List<String> _images = const [];
+  int _index = 0;
+  Timer? _timer;
+  bool _userDragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _seedPrimary();
+    _loadImages();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProductImageCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.productId != widget.productId ||
+        oldWidget.primaryImageUrl != widget.primaryImageUrl) {
+      _index = 0;
+      _seedPrimary();
+      _loadImages();
+    }
+  }
+
+  void _seedPrimary() {
+    final primary = widget.primaryImageUrl?.trim() ?? '';
+    _images = primary.isEmpty ? const [] : [primary];
+  }
+
+  Future<void> _loadImages() async {
+    try {
+      final fetched = await context.read<CatalogService>().fetchProductImages(
+        widget.productId,
+      );
+      if (!mounted) return;
+      final merged = <String>[];
+      final primary = widget.primaryImageUrl?.trim() ?? '';
+      if (primary.isNotEmpty) merged.add(primary);
+      for (final url in fetched) {
+        if (url.isNotEmpty && !merged.contains(url)) {
+          merged.add(url);
+        }
+      }
+      setState(() => _images = merged);
+      _restartTimer();
+    } catch (_) {
+      _restartTimer();
+    }
+  }
+
+  void _restartTimer() {
+    _timer?.cancel();
+    _timer = null;
+    if (_images.length < 2) return;
+    _timer = Timer.periodic(_autoSlideInterval, (_) {
+      if (!mounted || _userDragging || !_pageController.hasClients) return;
+      final next = (_index + 1) % _images.length;
+      _pageController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_images.isEmpty) {
+      return AspectRatio(
+        aspectRatio: 1,
+        child: Container(
+          color: AmalColors.cream,
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.image_outlined,
+            size: 48,
+            color: AmalColors.muted,
+          ),
+        ),
+      );
+    }
+
+    return AspectRatio(
+      aspectRatio: 1,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification is ScrollStartNotification &&
+                  notification.dragDetails != null) {
+                _userDragging = true;
+              } else if (notification is ScrollEndNotification) {
+                _userDragging = false;
+              }
+              return false;
+            },
+            child: PageView.builder(
+              controller: _pageController,
+              itemCount: _images.length,
+              onPageChanged: (value) => setState(() => _index = value),
+              itemBuilder: (context, idx) {
+                return CachedNetworkImage(
+                  imageUrl: _images[idx],
+                  fit: BoxFit.cover,
+                  placeholder: (_, _) => Container(color: AmalColors.cream),
+                  errorWidget: (_, _, _) => Container(
+                    color: AmalColors.cream,
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.broken_image_outlined,
+                      color: AmalColors.muted,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          if (_images.length > 1) ...[
+            Positioned(
+              top: 12,
+              right: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '${_index + 1} / ${_images.length}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 12,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(_images.length, (i) {
+                  final active = i == _index;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: active ? 20 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? AmalColors.gold
+                          : Colors.white.withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SellerBadgeCard extends StatefulWidget {
+  const _SellerBadgeCard({required this.sellerId});
+
+  final String sellerId;
+
+  @override
+  State<_SellerBadgeCard> createState() => _SellerBadgeCardState();
+}
+
+class _SellerBadgeCardState extends State<_SellerBadgeCard> {
+  late Future<PublicSeller?> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = context.read<CatalogService>().fetchSellerById(widget.sellerId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<PublicSeller?>(
+      future: _future,
+      builder: (context, snapshot) {
+        final seller = snapshot.data;
+        if (seller == null) return const SizedBox.shrink();
+        return Material(
+          color: Colors.white,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFFE8ECF3)),
+          ),
+          child: ListTile(
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFFEAF1FB),
+              child: Icon(Icons.storefront_outlined, color: AmalColors.navy),
+            ),
+            title: Text(
+              seller.businessName,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            subtitle: Text(
+              seller.locationLabel.isEmpty
+                  ? 'Verified AMAL seller · View shop'
+                  : '${seller.locationLabel} · View shop',
+              style: const TextStyle(fontSize: 12),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => SellerShopScreen(
+                  sellerId: seller.id,
+                  initialSeller: seller,
+                ),
+              ),
+            ),
           ),
         );
       },

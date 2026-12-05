@@ -20,6 +20,7 @@ class Product {
     this.soldCount = 0,
     this.categoryId,
     this.subcategoryId,
+    this.sellerId,
     this.isFeatured = false,
     this.isTrending = false,
     this.isNewArrival = false,
@@ -51,6 +52,7 @@ class Product {
   final int soldCount;
   final String? categoryId;
   final String? subcategoryId;
+  final String? sellerId;
   final bool isFeatured;
   final bool isTrending;
   final bool isNewArrival;
@@ -103,6 +105,7 @@ class Product {
       soldCount: (json['sold_count'] as num?)?.toInt() ?? 0,
       categoryId: json['category_id'] as String?,
       subcategoryId: json['subcategory_id'] as String?,
+      sellerId: json['seller_id'] as String?,
       isFeatured: json['is_featured'] == true,
       isTrending: json['is_trending'] == true,
       isNewArrival: json['is_new_arrival'] == true,
@@ -157,4 +160,44 @@ class ProductPage {
 
   final List<Product> items;
   final int count;
+}
+
+class PublicSeller {
+  const PublicSeller({
+    required this.id,
+    required this.businessName,
+    this.fullName,
+    this.city,
+    this.state,
+    this.country,
+    this.whatsapp,
+    this.whatsappPublic = false,
+  });
+
+  final String id;
+  final String businessName;
+  final String? fullName;
+  final String? city;
+  final String? state;
+  final String? country;
+  final String? whatsapp;
+  final bool whatsappPublic;
+
+  String get locationLabel => [
+    city,
+    state,
+  ].whereType<String>().where((v) => v.trim().isNotEmpty).join(', ');
+
+  factory PublicSeller.fromJson(Map<String, dynamic> json) {
+    return PublicSeller(
+      id: '${json['id'] ?? ''}',
+      businessName: '${json['business_name'] ?? 'AMAL Seller'}',
+      fullName: json['full_name'] as String?,
+      city: json['city'] as String?,
+      state: json['state'] as String?,
+      country: json['country'] as String?,
+      whatsapp: json['whatsapp'] as String?,
+      whatsappPublic: json['whatsapp_public'] == true,
+    );
+  }
 }

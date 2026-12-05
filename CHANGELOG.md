@@ -5,6 +5,32 @@ All notable versioned releases of the AMAL Flutter Android app.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [1.4.0] — 2026-12-05
+
+### Added
+
+- **Auto-sliding product image gallery (3.5s)** on product detail screens (`product_images` carousel with dot indicators, counter badge, and drag-to-pause)
+- **Multilingual support** (`LocaleState` + `AppStrings`) with live language switcher for **English, Hausa, Yorùbá, and Igbo**
+- **Location-based delivery areas & admin-set fees** (`DeliveryZonesState` + Admin Setup → Delivery Areas & Fees editor) automatically calculating shipping fees at checkout
+- **Smart recommendation engine** (`RecommendationState`) ranking personalized "Recommended for you" picks from searches, views, and purchases
+- **Camera & photo visual search** (`VisualSearchScreen` via `image_picker`) detecting dominant product tones on-device and matching live catalog products
+- **Public shareable links** (`showAmalShareSheet`) for every product and seller shop (Copy Link, WhatsApp, Facebook, X, SMS) plus public `SellerShopScreen`
+- **Native Seller Portal & auto-redirect** (`SellerDashboardScreen`): approved sellers are sent straight to their dashboard on sign-in to list/edit products and share their shop link
+- **Live in-app notification alerts** (`AlertsState`) with Supabase Realtime subscription, live alert banner, and unread badge on Account tab
+- Configured live Paystack public key (`AmalBrand.paystackPublicKey`); secret key kept strictly server-side
+- Google Play Store release readiness: configured production upload keystore signing, R8 code/resource shrinking (`proguard-rules.pro` + `res/raw/keep.xml`), and automated signed `.aab` + `.apk` GitHub Releases
+
+### Fixed
+
+- Completely hid raw internal SEO/keyword metadata (`seo_title`, `seo_description`, `keywords`, `product_type`) from public product specifications
+- Fixed selected product variant & chip contrast (white text and checkmarks on dark navy) and added circular color swatch previews on Color variant chips
+
+### Changed
+
+- Version bumped to `1.4.0+5`
+
+[1.4.0]: https://github.com/Icedmist/amal-marketplace/releases/tag/v1.4.0
+
 ## [1.3.0] — 2026-11-29
 
 ### Added

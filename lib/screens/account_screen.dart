@@ -7,13 +7,16 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/brand.dart';
 import '../models/order.dart';
 import '../services/order_api.dart';
+import '../state/alerts_state.dart';
 import '../state/auth_state.dart';
+import '../state/locale_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/money_text.dart';
 import 'about_screen.dart';
 import 'admin/admin_dashboard_screen.dart';
 import 'auth_screen.dart';
 import 'order_detail_screen.dart';
+import 'seller/seller_dashboard_screen.dart';
 import 'setup_screen.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -271,6 +274,70 @@ class _SignedInAccountState extends State<_SignedInAccount> {
                           ),
                         ),
                         Icon(Icons.chevron_right, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (auth.sellerId != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SellerDashboardScreen(),
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      color: const Color(0xFFE8F8EF),
+                      border: Border.all(
+                        color: AmalColors.success.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.storefront_rounded,
+                          color: AmalColors.success,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                auth.sellerBusinessName ?? 'Seller Dashboard',
+                                style: const TextStyle(
+                                  color: AmalColors.ink,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14.5,
+                                ),
+                              ),
+                              Text(
+                                auth.isApprovedSeller
+                                    ? 'Upload products & share your AMAL shop'
+                                    : 'Seller status: ${auth.sellerStatus ?? 'pending'}',
+                                style: const TextStyle(
+                                  color: AmalColors.success,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right,
+                          color: AmalColors.success,
+                        ),
                       ],
                     ),
                   ),
@@ -962,6 +1029,11 @@ class _AlertsTabState extends State<_AlertsTab> {
       await context.read<SupabaseClient>().from('notifications').update({
         'is_read': true,
       }).eq('id', alert['id']);
+      if (mounted) {
+        try {
+          await context.read<AlertsState>().refresh();
+        } catch (_) {}
+      }
       await _load();
     } catch (_) {
       // Non-critical.
@@ -1178,6 +1250,7 @@ class _SupportSections extends StatelessWidget {
             ),
           ],
         ),
+        _LanguageTile(),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.tune_rounded),
@@ -1213,6 +1286,66 @@ class _SupportSections extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _LanguageTile extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    LocaleState? locale;
+    try {
+      locale = context.watch<LocaleState>();
+    } catch (_) {
+      return const SizedBox.shrink();
+    }
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.translate_rounded),
+      title: Text(locale.t('language')),
+      subtitle: Text(locale.language.nativeName),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () {
+        showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (sheetCtx) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Choose language',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                  ),
+                  const SizedBox(height: 10),
+                  for (final lang in AmalLanguage.values)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        locale!.language == lang
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        color: AmalColors.navy,
+                      ),
+                      title: Text(
+                        lang.nativeName,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(lang.englishName),
+                      onTap: () {
+                        locale!.setLanguage(lang);
+                        Navigator.of(sheetCtx).pop();
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

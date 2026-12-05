@@ -5,6 +5,31 @@ Keep newest entries at the top. Link PRs/commits when available.
 
 ---
 
+## 2026-12-05 — v1.4.0: Roadmap updates & Google Play Store signing readiness
+
+**Why:** Deliver the requested AMAL marketplace mobile updates (image carousel, SEO hiding, multilingual UI, location delivery areas, recommendations, visual camera search, share links, seller dashboard auto-redirect, live alerts, Paystack public key) and prepare signed AAB/APK builds for Google Play Store submission.
+
+### Changes
+
+1. **Product detail & SEO cleanup (#14)**
+   - Added 3.5-second auto-sliding `product_images` carousel with dot indicators, counter badge, and drag pause.
+   - Filtered internal SEO/keyword metadata (`seo_title`, `seo_description`, `keywords`, `product_type`, etc.) out of public specifications.
+2. **Multilingual, delivery areas & recommendations (#3, #5, #6, #13)**
+   - Added `LocaleState` & `AppStrings` supporting English, Hausa, Yorùbá, and Igbo.
+   - Added `DeliveryZonesState` with admin CRUD in `AdminSetupTab` and automatic checkout fee calculation.
+   - Added `RecommendationState` tracking searches, views, and purchases for "Recommended for you".
+3. **Visual search, public share links & seller portal (#1, #7, #8, #9)**
+   - Added `VisualSearchScreen` (camera/gallery via `image_picker` with on-device dominant color analysis).
+   - Added `showAmalShareSheet` and `SellerShopScreen` for public product and seller shop links.
+   - Added `SellerDashboardScreen` and automatic login redirect for approved sellers.
+   - Added `AlertsState` with Supabase Realtime subscription and live unread badge/banner.
+4. **Google Play Store signing & AAB**
+   - Generated 2048-bit RSA upload keystore (`amal-upload`), configured local `android/key.properties` (gitignored) and GitHub Actions signing secrets.
+   - Enabled R8 code & resource shrinking (`proguard-rules.pro`, `res/raw/keep.xml`) in `android/app/build.gradle.kts`.
+   - Updated `.github/workflows/release-apk.yml` to build and publish signed `amal-<tag>.aab` and `amal-<tag>.apk` with SHA-256 checksums.
+
+---
+
 ## 2026-11-29 — v1.3.0: Admin dashboard and guided setup screens
 
 **Why:** Administrators needed full mobile store management and first-time users needed guided onboarding for delivery zones, alerts, and admin access directly inside the Android app.

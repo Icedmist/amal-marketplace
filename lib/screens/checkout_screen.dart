@@ -7,6 +7,8 @@ import '../models/order.dart';
 import '../services/order_api.dart';
 import '../state/auth_state.dart';
 import '../state/cart_state.dart';
+import '../state/delivery_zones_state.dart';
+import '../state/recommendation_state.dart';
 import '../state/setup_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/money_text.dart';
@@ -38,11 +40,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   bool get _isPickup => _methodId == 'pickup';
 
-  double get _deliveryFee => AmalBrand.deliveryFee(
-    method: _methodId,
-    state: _state,
-    city: _cityController.text,
-  );
+  double get _deliveryFee {
+    try {
+      return context.read<DeliveryZonesState>().feeFor(
+        method: _methodId,
+        state: _state,
+        city: _cityController.text,
+      );
+    } catch (_) {
+      return AmalBrand.deliveryFee(
+        method: _methodId,
+        state: _state,
+        city: _cityController.text,
+      );
+    }
+  }
 
   String get _methodLabel => AmalBrand.deliveryMethods
       .firstWhere((method) => method.id == _methodId)
@@ -99,7 +111,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Future<void> _signIn() async {
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => const AuthScreen()),
+      MaterialPageRoute(
+        builder: (_) => const AuthScreen(redirectApprovedSeller: false),
+      ),
     );
     if (!mounted) return;
     final auth = context.read<AuthController>();
@@ -169,6 +183,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ),
       );
 
+      if (mounted) {
+        try {
+          await context.read<RecommendationState>().recordPurchase(
+            cart.lines.map((l) => l.product),
+          );
+        } catch (_) {}
+      }
       cart.clear();
       if (!mounted) return;
 

@@ -3,13 +3,19 @@ import 'package:provider/provider.dart';
 
 import '../state/auth_state.dart';
 import '../theme/app_theme.dart';
+import 'seller/seller_dashboard_screen.dart';
 
 enum AuthMode { signIn, signUp, forgot }
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, this.initialMode = AuthMode.signIn});
+  const AuthScreen({
+    super.key,
+    this.initialMode = AuthMode.signIn,
+    this.redirectApprovedSeller = true,
+  });
 
   final AuthMode initialMode;
+  final bool redirectApprovedSeller;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -83,7 +89,16 @@ class _AuthScreenState extends State<AuthScreen> {
             email: _emailController.text,
             password: _passwordController.text,
           );
-          if (mounted) Navigator.of(context).pop(true);
+          if (!mounted) return;
+          if (widget.redirectApprovedSeller && auth.isApprovedSeller) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => const SellerDashboardScreen(),
+              ),
+            );
+          } else {
+            Navigator.of(context).pop(true);
+          }
           break;
         case AuthMode.signUp:
           await auth.signUp(

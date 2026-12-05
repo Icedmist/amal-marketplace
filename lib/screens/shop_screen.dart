@@ -5,10 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../models/product.dart';
 import '../services/catalog_service.dart';
+import '../state/recommendation_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/product_card.dart';
 import 'product_detail_screen.dart';
+import 'visual_search_screen.dart';
 
 class ShopScreen extends StatefulWidget {
   const ShopScreen({
@@ -144,7 +146,18 @@ class _ShopScreenState extends State<ShopScreen> {
   void _onSearchChanged(String _) {
     setState(() {});
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 450), _reload);
+    _debounce = Timer(const Duration(milliseconds: 450), () {
+      _recordSearchSignal();
+      _reload();
+    });
+  }
+
+  void _recordSearchSignal() {
+    final q = _searchController.text.trim();
+    if (q.length < 2) return;
+    try {
+      context.read<RecommendationState>().recordSearch(q);
+    } catch (_) {}
   }
 
   void _selectCategory(CategoryItem? category) {
@@ -211,6 +224,7 @@ class _ShopScreenState extends State<ShopScreen> {
               onChanged: _onSearchChanged,
               onSubmitted: (_) {
                 _debounce?.cancel();
+                _recordSearchSignal();
                 _reload();
               },
               decoration: InputDecoration(
@@ -230,9 +244,19 @@ class _ShopScreenState extends State<ShopScreen> {
                         icon: const Icon(Icons.close),
                       ),
                     IconButton(
+                      tooltip: 'Camera photo search',
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const VisualSearchScreen(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.camera_alt_outlined),
+                    ),
+                    IconButton(
                       tooltip: 'Search',
                       onPressed: () {
                         _debounce?.cancel();
+                        _recordSearchSignal();
                         _reload();
                       },
                       icon: const Icon(Icons.arrow_forward),

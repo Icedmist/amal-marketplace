@@ -7,6 +7,14 @@ class AmalBrand {
   static const supportEmail = 'imamahmadumar9@gmail.com';
   static const adminEmail = 'imamahmadumar9@gmail.com';
   static const webAppUrl = 'https://amal-market-place.lovable.app';
+  static const paystackPublicKey =
+      'pk_live_33babb5bedaf2a163a58a701c2642775f76ac8dc';
+
+  static String productShareUrl(String slug) =>
+      '$webAppUrl/product/${Uri.encodeComponent(slug)}';
+
+  static String sellerShopShareUrl(String sellerId) =>
+      '$webAppUrl/shop?seller=${Uri.encodeComponent(sellerId)}';
 
   static const offices = [
     (

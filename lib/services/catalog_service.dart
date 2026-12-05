@@ -9,7 +9,7 @@ class CatalogService {
   final SupabaseClient _client;
 
   static const _productSelect =
-      'id,name,slug,description,brand,sku,image_url,video_url,price,sale_price,stock,colors,sizes,specifications,status,rating,review_count,sold_count,category_id,subcategory_id,is_featured,is_trending,is_new_arrival,is_best_seller,is_flash_sale,is_daily_deal,flash_ends_at,weight_kg,created_at';
+      'id,name,slug,description,brand,sku,image_url,video_url,price,sale_price,stock,colors,sizes,specifications,status,rating,review_count,sold_count,category_id,subcategory_id,seller_id,is_featured,is_trending,is_new_arrival,is_best_seller,is_flash_sale,is_daily_deal,flash_ends_at,weight_kg,created_at';
 
   Future<ProductPage> fetchProducts({
     String? query,
@@ -147,6 +147,57 @@ class CatalogService {
           (row) =>
               ProductReview.fromJson(Map<String, dynamic>.from(row as Map)),
         )
+        .toList();
+  }
+
+  Future<List<String>> fetchProductImages(String productId) async {
+    try {
+      final rows = await _client
+          .from('product_images')
+          .select('url,kind,sort_order')
+          .eq('product_id', productId)
+          .order('sort_order', ascending: true);
+      return (rows as List<dynamic>)
+          .whereType<Map>()
+          .where((row) => (row['kind'] ?? 'image') != 'video')
+          .map((row) => '${row['url'] ?? ''}'.trim())
+          .where((url) => url.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<PublicSeller?> fetchSellerById(String sellerId) async {
+    try {
+      final row = await _client
+          .from('sellers')
+          .select(
+            'id,business_name,full_name,city,state,country,whatsapp,whatsapp_public',
+          )
+          .eq('id', sellerId)
+          .eq('status', 'approved')
+          .maybeSingle();
+      if (row == null) return null;
+      return PublicSeller.fromJson(Map<String, dynamic>.from(row));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<Product>> fetchSellerProducts(
+    String sellerId, {
+    int limit = 48,
+  }) async {
+    final rows = await _client
+        .from('products')
+        .select(_productSelect)
+        .eq('status', 'published')
+        .eq('seller_id', sellerId)
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return (rows as List<dynamic>)
+        .map((row) => Product.fromJson(Map<String, dynamic>.from(row as Map)))
         .toList();
   }
 
