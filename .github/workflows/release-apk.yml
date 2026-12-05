@@ -106,23 +106,33 @@ jobs:
           } > android/key.properties
           echo "Release signing configured"
 
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build release APK and Play Store AAB
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
 
-      - name: Name APK with release tag
+      - name: Name release artifacts with release tag
         id: apk
         run: |
           set -euo pipefail
           mkdir -p dist
-          SRC="build/app/outputs/flutter-apk/app-release.apk"
-          DEST="dist/amal-${{ steps.tag.outputs.safe_tag }}.apk"
-          cp "$SRC" "$DEST"
-          sha256sum "$DEST" > "$DEST.sha256"
-          ls -lh dist
-          echo "apk_path=$DEST" >> "$GITHUB_OUTPUT"
-          echo "checksum_path=$DEST.sha256" >> "$GITHUB_OUTPUT"
+          APK_SRC="build/app/outputs/flutter-apk/app-release.apk"
+          APK_DEST="dist/amal-${{ steps.tag.outputs.safe_tag }}.apk"
+          cp "$APK_SRC" "$APK_DEST"
+          sha256sum "$APK_DEST" > "$APK_DEST.sha256"
 
-      - name: Upload build artifact
+          AAB_SRC="build/app/outputs/bundle/release/app-release.aab"
+          AAB_DEST="dist/amal-${{ steps.tag.outputs.safe_tag }}.aab"
+          cp "$AAB_SRC" "$AAB_DEST"
+          sha256sum "$AAB_DEST" > "$AAB_DEST.sha256"
+
+          ls -lh dist
+          echo "apk_path=$APK_DEST" >> "$GITHUB_OUTPUT"
+          echo "apk_checksum_path=$APK_DEST.sha256" >> "$GITHUB_OUTPUT"
+          echo "aab_path=$AAB_DEST" >> "$GITHUB_OUTPUT"
+          echo "aab_checksum_path=$AAB_DEST.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: amal-${{ steps.tag.outputs.safe_tag }}
@@ -148,13 +158,15 @@ jobs:
               --target "${{ github.sha }}"
           fi
 
-      - name: Upload APK and checksum to GitHub Release
+      - name: Upload APK, AAB and checksums to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
           APK: ${{ steps.apk.outputs.apk_path }}
-          CHECKSUM: ${{ steps.apk.outputs.checksum_path }}
+          APK_CHECKSUM: ${{ steps.apk.outputs.apk_checksum_path }}
+          AAB: ${{ steps.apk.outputs.aab_path }}
+          AAB_CHECKSUM: ${{ steps.apk.outputs.aab_checksum_path }}
         run: |
           set -euo pipefail
-          gh release upload "$TAG" "$APK" "$CHECKSUM" --clobber
-          echo "Uploaded $APK and $CHECKSUM to release $TAG"
+          gh release upload "$TAG" "$APK" "$APK_CHECKSUM" "$AAB" "$AAB_CHECKSUM" --clobber
+          echo "Uploaded $APK, $AAB and checksums to release $TAG"

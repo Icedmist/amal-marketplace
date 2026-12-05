@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/brand.dart';
 import '../../models/admin_models.dart';
 import '../../services/admin_service.dart';
+import '../../state/delivery_zones_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/money_text.dart';
 import '../setup_screen.dart';
@@ -201,6 +202,8 @@ class _AdminSetupTabState extends State<AdminSetupTab> {
               ],
             ),
           ),
+          const SizedBox(height: 14),
+          const _AdminDeliveryAreasCard(),
           const SizedBox(height: 14),
           if (notif != null)
             AdminCard(
@@ -479,6 +482,218 @@ class _RuleRow extends StatelessWidget {
             value,
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdminDeliveryAreasCard extends StatelessWidget {
+  const _AdminDeliveryAreasCard();
+
+  Future<void> _openAreaEditor(
+    BuildContext context,
+    DeliveryZonesState zones, [
+    DeliveryArea? existing,
+  ]) async {
+    final areaCtrl = TextEditingController(text: existing?.areaName ?? '');
+    final stdCtrl = TextEditingController(
+      text: existing == null ? '0' : existing.standardFee.toStringAsFixed(0),
+    );
+    final expCtrl = TextEditingController(
+      text: existing == null ? '1000' : existing.expressFee.toStringAsFixed(0),
+    );
+    String state = existing?.state ?? 'Adamawa';
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (sheetCtx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            MediaQuery.of(sheetCtx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  existing == null ? 'Add delivery area' : 'Edit delivery area',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 17,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: AmalBrand.nigerianStates.contains(state)
+                      ? state
+                      : 'Adamawa',
+                  decoration: const InputDecoration(labelText: 'State'),
+                  items: AmalBrand.nigerianStates
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setSheet(() => state = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: areaCtrl,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Area / City name *',
+                    hintText: 'e.g. Jimeta, Yola North, Wuse',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: stdCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Standard fee (₦)',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: expCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Express fee (₦)',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () async {
+                    final name = areaCtrl.text.trim();
+                    if (name.isEmpty) {
+                      showAdminSnack(
+                        context,
+                        'Enter an area or city name.',
+                        error: true,
+                      );
+                      return;
+                    }
+                    final std = double.tryParse(stdCtrl.text.trim()) ?? 0;
+                    final exp = double.tryParse(expCtrl.text.trim()) ?? 0;
+                    await zones.upsertArea(
+                      DeliveryArea(
+                        id: existing?.id ??
+                            'zone-${slugifyText('$state-$name')}',
+                        state: state,
+                        areaName: name,
+                        standardFee: std < 0 ? 0 : std,
+                        expressFee: exp < 0 ? 0 : exp,
+                      ),
+                    );
+                    if (sheetCtx.mounted) Navigator.of(sheetCtx).pop();
+                    if (context.mounted) {
+                      showAdminSnack(
+                        context,
+                        'Delivery fee saved for $name ($state).',
+                      );
+                    }
+                  },
+                  child: const Text('Save delivery area'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    areaCtrl.dispose();
+    stdCtrl.dispose();
+    expCtrl.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    DeliveryZonesState? zones;
+    try {
+      zones = context.watch<DeliveryZonesState>();
+    } catch (_) {
+      return const SizedBox.shrink();
+    }
+    return AdminCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.local_shipping_outlined,
+                color: AmalColors.navy,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Delivery Areas & Fees',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15.5,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => _openAreaEditor(context, zones!),
+                icon: const Icon(Icons.add, size: 17),
+                label: const Text('Add'),
+              ),
+            ],
+          ),
+          const Text(
+            'Checkout calculates delivery fees automatically from these locations.',
+            style: TextStyle(color: AmalColors.muted, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          for (final area in zones.areas)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(
+                '${area.areaName} (${area.state})',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                'Standard: ${area.isFreeStandard ? 'Free' : formatNaira(area.standardFee)} · '
+                'Express: ${formatNaira(area.expressFee)}',
+                style: const TextStyle(fontSize: 12),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Edit area',
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    onPressed: () => _openAreaEditor(context, zones!, area),
+                  ),
+                  IconButton(
+                    tooltip: 'Remove area',
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 18,
+                      color: AmalColors.danger,
+                    ),
+                    onPressed: () => zones!.deleteArea(area.id),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

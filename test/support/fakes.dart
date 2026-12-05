@@ -48,13 +48,19 @@ class FakeCatalogService implements CatalogService {
     List<Product>? products,
     List<CategoryItem>? categories,
     List<ProductReview>? reviews,
+    Map<String, List<String>>? productImages,
+    Map<String, PublicSeller>? sellers,
   }) : _products = products ?? [buildProduct()],
        _categories = categories ?? const [],
-       _reviews = reviews ?? const [];
+       _reviews = reviews ?? const [],
+       _productImages = productImages ?? const {},
+       _sellers = sellers ?? const {};
 
   final List<Product> _products;
   final List<CategoryItem> _categories;
   final List<ProductReview> _reviews;
+  final Map<String, List<String>> _productImages;
+  final Map<String, PublicSeller> _sellers;
 
   @override
   Future<ProductPage> fetchProducts({
@@ -125,12 +131,36 @@ class FakeCatalogService implements CatalogService {
   }) async {
     return _reviews.where((r) => r.productId == productId).take(limit).toList();
   }
+
+  @override
+  Future<List<String>> fetchProductImages(String productId) async {
+    return _productImages[productId] ?? const [];
+  }
+
+  @override
+  Future<PublicSeller?> fetchSellerById(String sellerId) async {
+    return _sellers[sellerId];
+  }
+
+  @override
+  Future<List<Product>> fetchSellerProducts(
+    String sellerId, {
+    int limit = 48,
+  }) async {
+    return _products
+        .where((p) => p.sellerId == sellerId)
+        .take(limit)
+        .toList();
+  }
 }
 
 class FakeAuthController extends AuthController {
   FakeAuthController({
     bool signedIn = false,
     bool isAdmin = false,
+    this.sellerIdOverride,
+    this.sellerBusinessNameOverride,
+    this.sellerStatusOverride,
     String? name,
     String? email,
   }) : _userId = signedIn ? 'user-1' : null,
@@ -140,6 +170,9 @@ class FakeAuthController extends AuthController {
 
   String? _userId;
   bool _isAdmin;
+  final String? sellerIdOverride;
+  final String? sellerBusinessNameOverride;
+  final String? sellerStatusOverride;
   String? _name;
   String? _email;
 
@@ -157,6 +190,16 @@ class FakeAuthController extends AuthController {
 
   @override
   bool get isAdmin => _isAdmin;
+
+  @override
+  String? get sellerId => _userId == null ? null : sellerIdOverride;
+
+  @override
+  String? get sellerBusinessName =>
+      _userId == null ? null : sellerBusinessNameOverride;
+
+  @override
+  String? get sellerStatus => _userId == null ? null : sellerStatusOverride;
 
   @override
   Future<void> signIn({required String email, required String password}) async {

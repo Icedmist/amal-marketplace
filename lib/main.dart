@@ -11,8 +11,12 @@ import 'screens/welcome_screen.dart';
 import 'services/admin_service.dart';
 import 'services/catalog_service.dart';
 import 'services/order_api.dart';
+import 'state/alerts_state.dart';
 import 'state/auth_state.dart';
 import 'state/cart_state.dart';
+import 'state/delivery_zones_state.dart';
+import 'state/locale_state.dart';
+import 'state/recommendation_state.dart';
 import 'state/setup_state.dart';
 import 'state/wishlist_state.dart';
 import 'theme/app_theme.dart';
@@ -58,6 +62,10 @@ class AmalApp extends StatelessWidget {
         ChangeNotifierProvider<AuthController>(
           create: (_) => SupabaseAuthController(supabase),
         ),
+        ChangeNotifierProvider(create: (_) => AlertsState(supabase)),
+        ChangeNotifierProvider(create: (_) => LocaleState(prefs)),
+        ChangeNotifierProvider(create: (_) => DeliveryZonesState(prefs)),
+        ChangeNotifierProvider(create: (_) => RecommendationState(prefs)),
         ChangeNotifierProvider(create: (_) => SetupState(prefs)),
         ChangeNotifierProvider(create: (_) => CartState(prefs)),
         ChangeNotifierProvider(create: (_) => WishlistState(prefs)),

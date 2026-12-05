@@ -25,6 +25,14 @@ abstract class AuthController extends ChangeNotifier {
 
   bool get isAdmin;
 
+  String? get sellerId => null;
+
+  String? get sellerBusinessName => null;
+
+  String? get sellerStatus => null;
+
+  bool get isApprovedSeller => sellerStatus == 'approved';
+
   bool get isSignedIn => userId != null;
 
   Future<void> signIn({required String email, required String password});
@@ -57,6 +65,9 @@ class SupabaseAuthController extends AuthController {
         _profileName = null;
         _profilePhone = null;
         _hasAdminRole = false;
+        _sellerId = null;
+        _sellerBusinessName = null;
+        _sellerStatus = null;
         notifyListeners();
       } else if (changed || _profileName == null) {
         unawaited(_loadProfile());
@@ -74,6 +85,9 @@ class SupabaseAuthController extends AuthController {
   String? _profileName;
   String? _profilePhone;
   bool _hasAdminRole = false;
+  String? _sellerId;
+  String? _sellerBusinessName;
+  String? _sellerStatus;
 
   @override
   String? get userId => _user?.id;
@@ -90,6 +104,15 @@ class SupabaseAuthController extends AuthController {
     final mail = (_user?.email ?? '').trim().toLowerCase();
     return _hasAdminRole || mail == AmalBrand.adminEmail.toLowerCase();
   }
+
+  @override
+  String? get sellerId => _sellerId;
+
+  @override
+  String? get sellerBusinessName => _sellerBusinessName;
+
+  @override
+  String? get sellerStatus => _sellerStatus;
 
   @override
   String? get displayName {
@@ -116,13 +139,22 @@ class SupabaseAuthController extends AuthController {
             .eq('user_id', id)
             .eq('role', 'admin')
             .maybeSingle(),
+        _supabase
+            .from('sellers')
+            .select('id,business_name,status')
+            .eq('user_id', id)
+            .maybeSingle(),
       ]);
       if (_user?.id != id) return;
       final row = results[0] as Map<String, dynamic>?;
       final roleRow = results[1] as Map<String, dynamic>?;
+      final sellerRow = results[2] as Map<String, dynamic>?;
       _profileName = row?['full_name'] as String?;
       _profilePhone = row?['phone'] as String?;
       _hasAdminRole = roleRow != null;
+      _sellerId = sellerRow?['id'] as String?;
+      _sellerBusinessName = sellerRow?['business_name'] as String?;
+      _sellerStatus = sellerRow?['status'] as String?;
       notifyListeners();
     } catch (_) {
       // Profile/role lookup is a UI hint; database RLS still enforces access.
@@ -249,6 +281,9 @@ class SupabaseAuthController extends AuthController {
     _profileName = null;
     _profilePhone = null;
     _hasAdminRole = false;
+    _sellerId = null;
+    _sellerBusinessName = null;
+    _sellerStatus = null;
     notifyListeners();
   }
 

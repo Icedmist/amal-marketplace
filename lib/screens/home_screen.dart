@@ -5,10 +5,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/brand.dart';
 import '../models/product.dart';
 import '../services/catalog_service.dart';
+import '../state/delivery_zones_state.dart';
+import '../state/locale_state.dart';
+import '../state/recommendation_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/money_text.dart';
 import '../widgets/product_rail.dart';
 import 'product_detail_screen.dart';
 import 'shop_screen.dart';
+import 'visual_search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.onBrowseAll});
@@ -49,62 +54,125 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showDeliveryZones() {
+    DeliveryZonesState? zones;
+    try {
+      zones = context.read<DeliveryZonesState>();
+    } catch (_) {}
+
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Delivery & free zones',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Standard delivery is free in our Adamawa zones. Express delivery '
-                'is available nationwide.',
-                style: TextStyle(height: 1.45, color: AmalColors.muted),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: AmalBrand.freeDeliveryZones
-                    .map((zone) => Chip(label: Text(zone)))
-                    .toList(),
-              ),
-              const SizedBox(height: 16),
-              const _DeliveryRow(label: 'Free zone — standard', value: 'Free'),
-              const _DeliveryRow(label: 'Free zone — express', value: '₦1,000'),
-              const _DeliveryRow(label: 'Adamawa — standard', value: '₦2,000'),
-              const _DeliveryRow(label: 'Adamawa — express', value: '₦3,500'),
-              const _DeliveryRow(
-                label: 'Nationwide — standard',
-                value: '₦5,000',
-              ),
-              const _DeliveryRow(
-                label: 'Nationwide — express',
-                value: '₦8,500',
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ShopScreen()),
-                    );
-                  },
-                  child: const Text('Start shopping'),
+        final areas = zones?.activeAreas ?? DeliveryZonesState.defaultAreas;
+        final freeAreas = areas.where((a) => a.isFreeStandard).toList();
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Delivery & free zones',
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                const Text(
+                  'Delivery fees are calculated automatically by location at checkout.',
+                  style: TextStyle(height: 1.45, color: AmalColors.muted),
+                ),
+                if (freeAreas.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: freeAreas
+                        .map((z) => Chip(label: Text(z.areaName)))
+                        .toList(),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 240),
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final area in areas)
+                        _DeliveryRow(
+                          label: '${area.areaName} (${area.state})',
+                          value:
+                              '${area.isFreeStandard ? 'Free' : formatNaira(area.standardFee)} · Exp ${formatNaira(area.expressFee)}',
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ShopScreen()),
+                      );
+                    },
+                    child: const Text('Start shopping'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showLanguagePicker() {
+    LocaleState? localeState;
+    try {
+      localeState = context.read<LocaleState>();
+    } catch (_) {
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Choose language',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                ),
+                const SizedBox(height: 10),
+                for (final lang in AmalLanguage.values)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      localeState!.language == lang
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                      color: AmalColors.navy,
+                    ),
+                    title: Text(
+                      lang.nativeName,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(lang.englishName),
+                    onTap: () {
+                      localeState!.setLanguage(lang);
+                      Navigator.of(sheetCtx).pop();
+                    },
+                  ),
+              ],
+            ),
           ),
         );
       },
@@ -153,6 +221,21 @@ class _HomeScreenState extends State<HomeScreen> {
             }
 
             final data = snapshot.data!;
+            RecommendationState? recs;
+            try {
+              recs = context.watch<RecommendationState>();
+            } catch (_) {}
+            String tr(String key, String fallback) {
+              try {
+                return context.watch<LocaleState>().t(key);
+              } catch (_) {
+                return fallback;
+              }
+            }
+
+            final recommended = recs != null
+                ? recs.rankRecommendations(data.products, limit: 12)
+                : const <Product>[];
             final featured = data.products
                 .where((p) => p.isFeatured || p.isBestSeller)
                 .take(12)
@@ -189,6 +272,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   actions: [
                     IconButton(
+                      tooltip: tr('camera_search', 'Photo search'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const VisualSearchScreen(),
+                        ),
+                      ),
+                      icon: const Icon(Icons.camera_alt_outlined),
+                    ),
+                    IconButton(
+                      tooltip: tr('language', 'Language'),
+                      onPressed: _showLanguagePicker,
+                      icon: const Icon(Icons.translate_rounded),
+                    ),
+                    IconButton(
                       tooltip: 'WhatsApp support',
                       onPressed: () => launchUrl(
                         Uri.parse(AmalBrand.contacts.first.link),
@@ -214,9 +311,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Shop smart in Jimeta & beyond',
-                            style: TextStyle(
+                          Text(
+                            tr('hero_title', 'Shop smart in Jimeta & beyond'),
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 24,
                               fontWeight: FontWeight.w900,
@@ -236,20 +333,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             runSpacing: 8,
                             children: [
                               _HeroChip(
-                                label: 'Free delivery zones',
+                                label: tr(
+                                  'free_delivery_zones',
+                                  'Delivery zones',
+                                ),
                                 onTap: _showDeliveryZones,
                               ),
                               _HeroChip(
-                                label: 'Browse all',
-                                onTap:
-                                    widget.onBrowseAll ??
-                                    () {
-                                      Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) => const ShopScreen(),
-                                        ),
-                                      );
-                                    },
+                                label: tr('camera_search', 'Photo search'),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const VisualSearchScreen(),
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -313,9 +409,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
+                if (recommended.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: ProductRail(
+                      title: tr('recommended_for_you', 'Recommended for you'),
+                      products: recommended,
+                      onProductTap: _openProduct,
+                      onSeeAll: widget.onBrowseAll,
+                    ),
+                  ),
                 SliverToBoxAdapter(
                   child: ProductRail(
-                    title: 'Flash deals',
+                    title: tr('flash_deals', 'Flash deals'),
                     products: deals,
                     onProductTap: _openProduct,
                     onSeeAll: widget.onBrowseAll,
@@ -323,7 +428,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 SliverToBoxAdapter(
                   child: ProductRail(
-                    title: 'Featured',
+                    title: tr('featured', 'Featured'),
                     products: featured.isEmpty ? newest : featured,
                     onProductTap: _openProduct,
                     onSeeAll: widget.onBrowseAll,
@@ -331,7 +436,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 SliverToBoxAdapter(
                   child: ProductRail(
-                    title: 'New arrivals',
+                    title: tr('new_arrivals', 'New arrivals'),
                     products: newest,
                     onProductTap: _openProduct,
                     onSeeAll: widget.onBrowseAll,
