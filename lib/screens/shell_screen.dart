@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +8,7 @@ import '../state/cart_state.dart';
 import '../state/locale_state.dart';
 import '../state/wishlist_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/update_dialog.dart';
 import 'account_screen.dart';
 import 'cart_screen.dart';
 import 'home_screen.dart';
@@ -23,6 +26,16 @@ class ShellScreen extends StatefulWidget {
 
 class _ShellScreenState extends State<ShellScreen> {
   late int _index = widget.initialIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        unawaited(checkAndPromptForUpdate(context));
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

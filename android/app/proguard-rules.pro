@@ -10,6 +10,10 @@
 # Keep app entrypoints
 -keep class com.ahmadmarketlink.amal_marketplace.** { *; }
 
+# Keep Google Play Core In-App Updates
+-keep class com.google.android.play.core.** { *; }
+-dontwarn com.google.android.play.core.**
+
 # Keep AndroidX / OkHttp / Kotlin metadata cleanly
 -dontwarn okhttp3.**
 -dontwarn okio.**

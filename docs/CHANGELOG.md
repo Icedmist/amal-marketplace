@@ -5,6 +5,24 @@ Keep newest entries at the top. Link PRs/commits when available.
 
 ---
 
+## 2026-12-05 — v1.5.0: In-App Updates (Google Play Core + GitHub Releases)
+
+**Why:** Shoppers and admins need seamless updates whether they install AMAL Market Link from Google Play Store or via direct APK release.
+
+### Changes
+
+1. **Update Service (`lib/services/update_service.dart`)**
+   - Uses Google Play Core (`in_app_update`) for flexible/immediate updates when installed via Google Play (never bypassing Play Store when installed from Play).
+   - Falls back to GitHub Releases (`/releases/latest`) for sideloaded APKs with semantic version comparison and dismissed-version persistence.
+2. **Update UI & Wiring (`lib/widgets/update_dialog.dart`)**
+   - Automatic silent check on launch in `ShellScreen`.
+   - Manual "Check for updates" tile with current version readout in `AccountScreen`.
+3. **Tests & R8**
+   - Added `test/update_service_test.dart` (SemVer parsing, GitHub asset selection, dismiss handling, dialog & up-to-date flows).
+   - Added Play Core keep rules in `android/app/proguard-rules.pro`.
+
+---
+
 ## 2026-12-05 — v1.4.0: Roadmap updates & Google Play Store signing readiness
 
 **Why:** Deliver the requested AMAL marketplace mobile updates (image carousel, SEO hiding, multilingual UI, location delivery areas, recommendations, visual camera search, share links, seller dashboard auto-redirect, live alerts, Paystack public key) and prepare signed AAB/APK builds for Google Play Store submission.
