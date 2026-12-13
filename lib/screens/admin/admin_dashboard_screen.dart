@@ -69,6 +69,28 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
 
+    if (auth.isSignedIn && !auth.isRoleLoaded && !auth.isAdmin) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Admin Dashboard')),
+        body: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 14),
+              Text(
+                'Verifying administrator access…',
+                style: TextStyle(
+                  color: AmalColors.muted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (!auth.isAdmin) {
       return Scaffold(
         appBar: AppBar(title: const Text('Admin Dashboard')),

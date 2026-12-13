@@ -5,6 +5,33 @@ All notable versioned releases of the AMAL Flutter Android app.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [1.6.0] — 2026-12-13
+
+### Added
+
+- **Google Play Store Assets & Compliance Kit (`playstore/`)**:
+  - `playstore/icon-512x512.png` (512×512 PNG) and `playstore/feature-graphic-1024x500.png` (1024×500 PNG)
+  - `playstore/STORE_LISTING.md` (copy-paste Play Console descriptions, Data Safety, Content Rating, App Access, SHA-256 fingerprint, Release Notes)
+  - `playstore/PRIVACY_POLICY.md` and in-app `PrivacyPolicyScreen` accessible from `AccountScreen` and `AuthScreen`
+  - In-app **Account Deletion** flow (`Account → Profile → Delete account`) complying with Google Play's account deletion requirement
+- **Direct Phone Photo Uploads** (Camera & Gallery via `image_picker`) in `AdminProductFormScreen` and `SellerDashboardScreen`
+
+### Changed
+
+- Hardened `AmalTheme.light()` with explicit `surfaceTintColor: Colors.transparent` and AMAL Navy/Gold/Ink contrast across `NavigationBar`, `SegmentedButton`, `Switch`, `Checkbox`, `Radio`, `TabBar`, `Dialog`, `BottomSheet`, `SnackBar`, and `ProductCard`
+- Removed all end-user-facing tech-stack references across auth, setup, checkout, admin, account, and updater copy
+- Sanitized release notes in `AmalUpdateService` (`sanitizeReleaseNotes`) to strip Markdown headings, PR URLs, author handles, and internal jargon
+- Version bumped to `1.6.0+7`
+
+### Fixed
+
+- Fixed stuck `DropdownButtonFormField` state sync in `AdminOrdersTab`, `AdminSetupTab`, and `SetupScreen` using `ValueKey`
+- Added direct Supabase RLS fallback to `MobileOrderApi.listOrders()` and `MobileOrderApi.fetchOrder()` so admin order details and customer order history load reliably
+- Fixed `AdminDashboardScreen` race condition on entry by waiting for `AuthController.isRoleLoaded` before showing the non-admin screen
+- Fixed `AdminProductDraft` overwriting existing product slugs on edit and added `product_images` primary gallery sync in `AdminService.saveProduct()`
+
+[1.6.0]: https://github.com/Icedmist/amal-marketplace/releases/tag/v1.6.0
+
 ## [1.5.0] — 2026-12-05
 
 ### Added

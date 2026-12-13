@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -370,6 +371,8 @@ class _SellerProductFormScreenState extends State<_SellerProductFormScreen> {
   late final TextEditingController _imageUrl;
   late String _categoryId;
   bool _saving = false;
+  bool _uploadingPhoto = false;
+  final _picker = ImagePicker();
 
   @override
   void initState() {
@@ -409,6 +412,56 @@ class _SellerProductFormScreenState extends State<_SellerProductFormScreen> {
       .map((s) => s.trim())
       .where((s) => s.isNotEmpty)
       .toList();
+
+  Future<void> _pickAndUploadPhoto(ImageSource source) async {
+    if (_uploadingPhoto) return;
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+      setState(() => _uploadingPhoto = true);
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final supabase = context.read<SupabaseClient>();
+      final ext = picked.name.contains('.')
+          ? picked.name
+                .split('.')
+                .last
+                .toLowerCase()
+                .replaceAll(RegExp(r'[^a-z0-9]'), '')
+          : 'jpg';
+      final safeExt = ext.isEmpty ? 'jpg' : ext;
+      final contentType = switch (safeExt) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => 'image/jpeg',
+      };
+      final path =
+          'sellers/${widget.sellerId}/${DateTime.now().millisecondsSinceEpoch}.$safeExt';
+      await supabase.storage.from('product-images').uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(contentType: contentType, upsert: false),
+      );
+      final url = supabase.storage.from('product-images').getPublicUrl(path);
+      if (!mounted) return;
+      setState(() => _imageUrl.text = url);
+      showAdminSnack(context, 'Product photo uploaded.');
+    } catch (_) {
+      if (mounted) {
+        showAdminSnack(
+          context,
+          'Could not upload photo. Please try again.',
+          error: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
+    }
+  }
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -455,9 +508,13 @@ class _SellerProductFormScreenState extends State<_SellerProductFormScreen> {
         widget.existing == null ? 'Product listed!' : 'Product updated!',
       );
       Navigator.of(context).pop(true);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        showAdminSnack(context, 'Could not save product: $e', error: true);
+        showAdminSnack(
+          context,
+          'Could not save product. Please check your connection and try again.',
+          error: true,
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -554,7 +611,53 @@ class _SellerProductFormScreenState extends State<_SellerProductFormScreen> {
                 labelText: 'Image URL',
                 hintText: 'https://…',
               ),
+              onChanged: (_) => setState(() {}),
             ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _uploadingPhoto
+                        ? null
+                        : () => _pickAndUploadPhoto(ImageSource.gallery),
+                    icon: _uploadingPhoto
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.photo_library_outlined, size: 18),
+                    label: Text(
+                      _uploadingPhoto ? 'Uploading…' : 'Choose photo',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _uploadingPhoto
+                        ? null
+                        : () => _pickAndUploadPhoto(ImageSource.camera),
+                    icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                    label: const Text('Take photo'),
+                  ),
+                ),
+              ],
+            ),
+            if (_imageUrl.text.trim().startsWith('http')) ...[
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  _imageUrl.text.trim(),
+                  height: 130,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ],
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: _saving ? null : _save,

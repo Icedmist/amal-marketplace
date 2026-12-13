@@ -411,7 +411,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     const SizedBox(height: 6),
                     Text(
                       _role == 'admin'
-                          ? 'Admin tools verify your role against Supabase before showing store data.'
+                          ? 'Admin tools verify your administrator access before showing store data.'
                           : 'Optional for browsing — you can also continue as a guest.',
                       style: const TextStyle(
                         color: AmalColors.muted,
@@ -461,6 +461,7 @@ class _SetupScreenState extends State<SetupScreen> {
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
+          key: ValueKey('setup-state-$_state'),
           initialValue: _state,
           decoration: const InputDecoration(
             labelText: 'State',

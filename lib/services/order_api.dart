@@ -117,22 +117,91 @@ class MobileOrderApi implements OrderApi {
 
   @override
   Future<List<OrderSummary>> listOrders() async {
-    final json = await _request('GET', '/api/public/mobile/orders');
-    final raw = json['orders'];
-    if (raw is! List) return const [];
-    return raw
-        .whereType<Map>()
-        .map((order) => OrderSummary.fromJson(Map<String, dynamic>.from(order)))
-        .toList();
+    try {
+      final json = await _request('GET', '/api/public/mobile/orders');
+      final raw = json['orders'];
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map>()
+          .map(
+            (order) => OrderSummary.fromJson(Map<String, dynamic>.from(order)),
+          )
+          .toList();
+    } on OrderApiException catch (error) {
+      if (error.unauthorized) rethrow;
+      return _listOrdersDirect();
+    }
+  }
+
+  Future<List<OrderSummary>> _listOrdersDirect() async {
+    final userId = supabase.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) {
+      throw OrderApiException(
+        'Please sign in to view your orders.',
+        unauthorized: true,
+      );
+    }
+    try {
+      final rows = await supabase
+          .from('orders')
+          .select(
+            'reference,customer_name,total,status,payment_status,payment_method,created_at',
+          )
+          .eq('user_id', userId)
+          .order('created_at', ascending: false)
+          .limit(100);
+      return (rows as List)
+          .whereType<Map>()
+          .map(
+            (row) => OrderSummary.fromJson(Map<String, dynamic>.from(row)),
+          )
+          .toList();
+    } catch (_) {
+      throw OrderApiException(
+        'Could not load your orders right now. Pull to refresh and try again.',
+      );
+    }
   }
 
   @override
   Future<OrderDetail> fetchOrder(String reference) async {
-    final json = await _request(
-      'GET',
-      '/api/public/mobile/orders/${Uri.encodeComponent(reference)}',
-    );
-    return OrderDetail.fromJson(json);
+    try {
+      final json = await _request(
+        'GET',
+        '/api/public/mobile/orders/${Uri.encodeComponent(reference)}',
+      );
+      return OrderDetail.fromJson(json);
+    } on OrderApiException catch (error) {
+      if (error.unauthorized) rethrow;
+      return _fetchOrderDirect(reference);
+    }
+  }
+
+  Future<OrderDetail> _fetchOrderDirect(String reference) async {
+    final userId = supabase.auth.currentUser?.id;
+    if (userId == null || userId.isEmpty) {
+      throw OrderApiException(
+        'Please sign in to view this order.',
+        unauthorized: true,
+      );
+    }
+    try {
+      final row = await supabase
+          .from('orders')
+          .select('*, order_items(*)')
+          .eq('reference', reference)
+          .maybeSingle();
+      if (row == null) {
+        throw OrderApiException('Order $reference was not found.');
+      }
+      return OrderDetail.fromJson(Map<String, dynamic>.from(row));
+    } on OrderApiException {
+      rethrow;
+    } catch (_) {
+      throw OrderApiException(
+        'Could not load order details right now. Please try again.',
+      );
+    }
   }
 
   @override

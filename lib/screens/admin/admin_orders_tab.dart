@@ -152,7 +152,7 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
         children: [
           TextField(
             decoration: const InputDecoration(
-              hintText: 'Search ref, customer, phone or tx ref',
+              hintText: 'Search order number, customer or phone',
               prefixIcon: Icon(Icons.search),
             ),
             onChanged: (v) => setState(() => _search = v),
@@ -296,7 +296,7 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
                       ),
                     ),
                     Text(
-                      '${paymentMethodLabel(o.paymentMethod)}${o.txRef != null ? ' · ref ${o.txRef}' : ''}',
+                      '${paymentMethodLabel(o.paymentMethod)}${o.txRef != null ? ' · Receipt ${o.txRef}' : ''}',
                       style: const TextStyle(
                         color: AmalColors.muted,
                         fontSize: 11.5,
@@ -321,13 +321,26 @@ class _AdminOrdersTabState extends State<AdminOrdersTab> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<String>(
+                            key: ValueKey('order-status-${o.id}-${o.status}'),
                             initialValue: _orderStatuses.contains(o.status)
                                 ? o.status
                                 : 'pending',
                             isExpanded: true,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: 'Update status',
-                              contentPadding: EdgeInsets.symmetric(
+                              suffixIcon: _busyId == o.id
+                                  ? const Padding(
+                                      padding: EdgeInsets.all(12),
+                                      child: SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      ),
+                                    )
+                                  : null,
+                              contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 10,
                                 vertical: 8,
                               ),

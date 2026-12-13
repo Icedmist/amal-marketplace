@@ -20,7 +20,11 @@ class ProductCard extends StatelessWidget {
 
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: Color(0xFFE8ECF3)),
+      ),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
@@ -148,21 +152,22 @@ class ProductCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Row(
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       MoneyText(
                         product.effectivePrice,
                         style: const TextStyle(fontSize: 14),
                         color: AmalColors.navy,
                       ),
-                      if (product.hasDiscount) ...[
-                        const SizedBox(width: 6),
+                      if (product.hasDiscount)
                         MoneyText(
                           product.price,
                           struck: true,
                           style: const TextStyle(fontSize: 11),
                         ),
-                      ],
                     ],
                   ),
                   if (product.rating > 0) ...[

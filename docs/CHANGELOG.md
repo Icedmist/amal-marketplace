@@ -5,6 +5,30 @@ Keep newest entries at the top. Link PRs/commits when available.
 
 ---
 
+## 2026-12-13 — v1.6.0: Play Store Readiness, Design Assets, UI Polish, Admin Fixes & Updater Cleanup
+
+**Why:** Make AMAL Market Link completely ready for Google Play Store submission with branded Play Console graphics, Privacy Policy & Account Deletion compliance, zero Material 3 surface-tint/contrast issues, zero end-user tech-stack references, reliable admin tooling, and sanitized in-app update notes.
+
+### Changes
+
+1. **Play Store Assets & Compliance (`playstore/`, `lib/screens/privacy_policy_screen.dart`, `lib/screens/account_screen.dart`)**
+   - Generated `playstore/icon-512x512.png` (512×512) and `playstore/feature-graphic-1024x500.png` (1024×500).
+   - Authored `playstore/STORE_LISTING.md` and `playstore/PRIVACY_POLICY.md`.
+   - Added in-app `PrivacyPolicyScreen` (wired from `AccountScreen` and `AuthScreen`) and in-app Account Deletion flow in `AccountScreen` Profile tab.
+2. **Coloring, Contrast & Tech-Copy Cleanup (`lib/theme/app_theme.dart`, `lib/widgets/product_card.dart`, screens)**
+   - Eliminated M3 purple/grey surface tints across `NavigationBar`, `SegmentedButton`, `Card`, `Dialog`, `BottomSheet`, `AppBar`, `Switch`, `Checkbox`, `Radio`, and `SnackBar`.
+   - Wrapped `ProductCard` price/struck-price row in `Wrap` with crisp border to prevent narrow-screen overflow.
+   - Removed all user-facing tech-stack copy (`Supabase`, `GitHub`, `on the server`, `tx ref`, `Play Store & AMAL releases`) and sanitized updater release notes via `sanitizeReleaseNotes()`.
+3. **Admin & Order Reliability (`lib/services/order_api.dart`, `lib/services/admin_service.dart`, `lib/screens/admin/`, `lib/screens/seller/`)**
+   - Added direct Supabase RLS fallback to `MobileOrderApi.listOrders()` and `MobileOrderApi.fetchOrder()`.
+   - Added `AuthController.isRoleLoaded` guard to `AdminDashboardScreen`.
+   - Fixed `DropdownButtonFormField` visual sync in `AdminOrdersTab`, `AdminSetupTab`, and `SetupScreen`.
+   - Preserved slugs on product edit, synced `product_images` primary entry, and added camera/gallery photo uploads in Admin & Seller product forms.
+4. **Tests (`test/playstore_readiness_test.dart`)**
+   - Added 7 unit & widget tests verifying release-note sanitization, slug preservation, theme tint removal, role-loading guard, zero tech-stack copy, Privacy Policy screen, and Account Deletion dialog.
+
+---
+
 ## 2026-12-05 — v1.5.0: In-App Updates (Google Play Core + GitHub Releases)
 
 **Why:** Shoppers and admins need seamless updates whether they install AMAL Market Link from Google Play Store or via direct APK release.

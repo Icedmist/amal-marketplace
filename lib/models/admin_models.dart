@@ -163,6 +163,7 @@ class AdminOrder {
 class AdminProductDraft {
   const AdminProductDraft({
     this.id,
+    this.slug,
     required this.name,
     this.description,
     this.brand,
@@ -186,6 +187,7 @@ class AdminProductDraft {
   });
 
   final String? id;
+  final String? slug;
   final String name;
   final String? description;
   final String? brand;
@@ -207,31 +209,39 @@ class AdminProductDraft {
   final bool isFlashSale;
   final bool isDailyDeal;
 
-  Map<String, dynamic> toPayload() => {
-    'name': name.trim(),
-    'slug': slugifyText(name),
-    'description': (description ?? '').trim().isEmpty
-        ? null
-        : description!.trim(),
-    'brand': (brand ?? '').trim().isEmpty ? null : brand!.trim(),
-    'sku': (sku ?? '').trim().isEmpty ? null : sku!.trim(),
-    'category_id': (categoryId ?? '').trim().isEmpty ? null : categoryId,
-    'price': price,
-    'sale_price': salePrice,
-    'stock': stock,
-    'sold_count': soldCount < 0 ? 0 : soldCount,
-    'colors': colors,
-    'sizes': sizes,
-    'image_url': (imageUrl ?? '').trim().isEmpty ? null : imageUrl!.trim(),
-    'video_url': (videoUrl ?? '').trim().isEmpty ? null : videoUrl!.trim(),
-    'status': status,
-    'is_featured': isFeatured,
-    'is_trending': isTrending,
-    'is_new_arrival': isNewArrival,
-    'is_best_seller': isBestSeller,
-    'is_flash_sale': isFlashSale,
-    'is_daily_deal': isDailyDeal,
-  };
+  Map<String, dynamic> toPayload({bool isUpdate = false}) {
+    final explicitSlug = (slug ?? '').trim();
+    final generatedSlug =
+        '${slugifyText(name)}-${(DateTime.now().millisecondsSinceEpoch % 100000).toRadixString(36)}';
+    return {
+      'name': name.trim(),
+      if (!isUpdate)
+        'slug': explicitSlug.isNotEmpty ? explicitSlug : generatedSlug
+      else if (explicitSlug.isNotEmpty)
+        'slug': explicitSlug,
+      'description': (description ?? '').trim().isEmpty
+          ? null
+          : description!.trim(),
+      'brand': (brand ?? '').trim().isEmpty ? null : brand!.trim(),
+      'sku': (sku ?? '').trim().isEmpty ? null : sku!.trim(),
+      'category_id': (categoryId ?? '').trim().isEmpty ? null : categoryId,
+      'price': price,
+      'sale_price': salePrice,
+      'stock': stock,
+      'sold_count': soldCount < 0 ? 0 : soldCount,
+      'colors': colors,
+      'sizes': sizes,
+      'image_url': (imageUrl ?? '').trim().isEmpty ? null : imageUrl!.trim(),
+      'video_url': (videoUrl ?? '').trim().isEmpty ? null : videoUrl!.trim(),
+      'status': status,
+      'is_featured': isFeatured,
+      'is_trending': isTrending,
+      'is_new_arrival': isNewArrival,
+      'is_best_seller': isBestSeller,
+      'is_flash_sale': isFlashSale,
+      'is_daily_deal': isDailyDeal,
+    };
+  }
 }
 
 /* -------------------------------------------------------------- categories */

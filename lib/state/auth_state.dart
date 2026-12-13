@@ -25,6 +25,8 @@ abstract class AuthController extends ChangeNotifier {
 
   bool get isAdmin;
 
+  bool get isRoleLoaded => true;
+
   String? get sellerId => null;
 
   String? get sellerBusinessName => null;
@@ -34,6 +36,8 @@ abstract class AuthController extends ChangeNotifier {
   bool get isApprovedSeller => sellerStatus == 'approved';
 
   bool get isSignedIn => userId != null;
+
+  Future<void> refreshProfile() async {}
 
   Future<void> signIn({required String email, required String password});
 
@@ -65,17 +69,24 @@ class SupabaseAuthController extends AuthController {
         _profileName = null;
         _profilePhone = null;
         _hasAdminRole = false;
+        _roleLoaded = true;
         _sellerId = null;
         _sellerBusinessName = null;
         _sellerStatus = null;
         notifyListeners();
       } else if (changed || _profileName == null) {
+        _roleLoaded = false;
+        notifyListeners();
         unawaited(_loadProfile());
       } else {
         notifyListeners();
       }
     });
-    if (_user != null) unawaited(_loadProfile());
+    if (_user != null) {
+      unawaited(_loadProfile());
+    } else {
+      _roleLoaded = true;
+    }
   }
 
   final SupabaseClient _supabase;
@@ -85,9 +96,16 @@ class SupabaseAuthController extends AuthController {
   String? _profileName;
   String? _profilePhone;
   bool _hasAdminRole = false;
+  bool _roleLoaded = false;
   String? _sellerId;
   String? _sellerBusinessName;
   String? _sellerStatus;
+
+  @override
+  bool get isRoleLoaded => _user == null || _roleLoaded;
+
+  @override
+  Future<void> refreshProfile() => _loadProfile();
 
   @override
   String? get userId => _user?.id;
@@ -155,10 +173,14 @@ class SupabaseAuthController extends AuthController {
       _sellerId = sellerRow?['id'] as String?;
       _sellerBusinessName = sellerRow?['business_name'] as String?;
       _sellerStatus = sellerRow?['status'] as String?;
+      _roleLoaded = true;
       notifyListeners();
     } catch (_) {
       // Profile/role lookup is a UI hint; database RLS still enforces access.
-      if (_user?.id == id) notifyListeners();
+      if (_user?.id == id) {
+        _roleLoaded = true;
+        notifyListeners();
+      }
     }
   }
 
@@ -281,6 +303,7 @@ class SupabaseAuthController extends AuthController {
     _profileName = null;
     _profilePhone = null;
     _hasAdminRole = false;
+    _roleLoaded = true;
     _sellerId = null;
     _sellerBusinessName = null;
     _sellerStatus = null;
