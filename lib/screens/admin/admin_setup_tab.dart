@@ -277,6 +277,7 @@ class _AdminSetupTabState extends State<AdminSetupTab> {
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
+                    key: ValueKey('send-mode-${notif.sendMode}'),
                     initialValue: const ['immediate', 'daily', 'weekly']
                             .contains(notif.sendMode)
                         ? notif.sendMode
@@ -341,7 +342,7 @@ class _AdminSetupTabState extends State<AdminSetupTab> {
                           Uri.parse('${AmalBrand.webAppUrl}/admin/settings'),
                           mode: LaunchMode.externalApplication,
                         ),
-                        child: const Text('Edit on web'),
+                        child: const Text('Manage online'),
                       ),
                     ],
                   ),

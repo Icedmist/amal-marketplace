@@ -557,8 +557,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           const Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              'Coupon discounts are applied on the server and '
-                              'shown on your order confirmation.',
+                              'Coupon discounts are verified and applied '
+                              'automatically on your order confirmation.',
                               style: TextStyle(
                                 color: AmalColors.muted,
                                 fontSize: 11.5,
@@ -587,9 +587,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Orders are stored on your AMAL account. Payment is '
-                      'verified by Paystack or confirmed by our team — never '
-                      'by the app.',
+                      'Orders are saved to your AMAL account. Online payments '
+                      'are verified securely by Paystack or confirmed by our team.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AmalColors.muted, fontSize: 11.5),
                     ),

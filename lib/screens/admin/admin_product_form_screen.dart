@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/admin_models.dart';
@@ -45,6 +46,8 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
   late bool _isFlashSale;
   late bool _isDailyDeal;
   bool _saving = false;
+  bool _uploadingPhoto = false;
+  final _picker = ImagePicker();
 
   @override
   void initState() {
@@ -106,6 +109,42 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
       .where((s) => s.isNotEmpty)
       .toList();
 
+  Future<void> _pickAndUploadPhoto(ImageSource source) async {
+    if (_uploadingPhoto) return;
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+      setState(() => _uploadingPhoto = true);
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      final url = await context.read<AdminService>().uploadProductImage(
+        bytes: bytes,
+        fileName: picked.name,
+      );
+      if (!mounted) return;
+      setState(() {
+        _imageUrl.text = url;
+      });
+      showAdminSnack(context, 'Product photo uploaded.');
+    } on AdminServiceException catch (e) {
+      if (mounted) showAdminSnack(context, e.message, error: true);
+    } catch (_) {
+      if (mounted) {
+        showAdminSnack(
+          context,
+          'Could not upload photo. Please try again.',
+          error: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
+    }
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final price = double.tryParse(_price.text.trim());
@@ -127,6 +166,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
       await context.read<AdminService>().saveProduct(
         AdminProductDraft(
           id: widget.existing?.id,
+          slug: widget.existing?.slug,
           name: _name.text.trim(),
           description: _description.text.trim(),
           brand: _brand.text.trim(),
@@ -328,6 +368,38 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
                 hintText: 'https://…',
               ),
               onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _uploadingPhoto
+                        ? null
+                        : () => _pickAndUploadPhoto(ImageSource.gallery),
+                    icon: _uploadingPhoto
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.photo_library_outlined, size: 18),
+                    label: Text(
+                      _uploadingPhoto ? 'Uploading…' : 'Choose photo',
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _uploadingPhoto
+                        ? null
+                        : () => _pickAndUploadPhoto(ImageSource.camera),
+                    icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                    label: const Text('Take photo'),
+                  ),
+                ),
+              ],
             ),
             if (_imageUrl.text.trim().startsWith('http')) ...[
               const SizedBox(height: 8),

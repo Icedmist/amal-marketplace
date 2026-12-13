@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/auth_state.dart';
 import '../theme/app_theme.dart';
+import 'privacy_policy_screen.dart';
 import 'seller/seller_dashboard_screen.dart';
 
 enum AuthMode { signIn, signUp, forgot }
@@ -300,9 +301,17 @@ class _AuthScreenState extends State<AuthScreen> {
               const SizedBox(height: 8),
               const Text(
                 'By continuing you agree to shop with AMAL — Ahmad Market Link. '
-                'Your account is protected by Supabase Auth.',
+                'Your account is encrypted and securely protected.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AmalColors.muted, fontSize: 11.5),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const PrivacyPolicyScreen(),
+                  ),
+                ),
+                child: const Text('Read Privacy Policy'),
               ),
             ],
           ),

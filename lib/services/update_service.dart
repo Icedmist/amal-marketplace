@@ -51,6 +51,51 @@ int compareSemVer(String a, String b) {
   return 0;
 }
 
+/// Cleans release notes for end users by removing Markdown headings,
+/// commit/PR links, author handles, and internal engineering jargon.
+String? sanitizeReleaseNotes(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return null;
+  final lines = raw.split('\n');
+  final cleaned = <String>[];
+  final techWords = RegExp(
+    r'\b(supabase|github|play\s*core|proguard|keystore|r8|workflow|ci/cd|flutter|dart|agp|gradle)\b',
+    caseSensitive: false,
+  );
+
+  for (var line in lines) {
+    line = line.trim();
+    if (line.isEmpty) continue;
+    // Skip Markdown headers like "## What's Changed" and Full Changelog links
+    if (line.startsWith('#')) continue;
+    if (line.toLowerCase().contains('full changelog')) continue;
+    // Strip "by @user in https://github.com/..." suffixes
+    line = line.replaceAll(
+      RegExp(r'\s+by\s+@[A-Za-z0-9_-]+\s+in\s+https?://\S+', caseSensitive: false),
+      '',
+    );
+    // Strip remaining bare GitHub / PR URLs and markdown link syntax
+    line = line.replaceAll(RegExp(r'https?://\S+'), '');
+    line = line.replaceAll(RegExp(r'\*\*([^*]+)\*\*'), r'$1');
+    line = line.replaceAll(RegExp(r'`([^`]+)`'), r'$1');
+    // Normalize bullet prefix
+    line = line.replaceFirst(RegExp(r'^[-*•]\s*'), '• ');
+    // Strip conventional commit prefixes like "feat: " or "fix(ui): "
+    line = line.replaceFirst(
+      RegExp(r'^(•\s*)?(feat|fix|chore|refactor|docs|test|ci)(\([^)]*\))?:\s*',
+          caseSensitive: false),
+      r'$1',
+    );
+    line = line.trim();
+    if (line.isEmpty || line == '•') continue;
+    if (techWords.hasMatch(line)) continue;
+    cleaned.add(line);
+    if (cleaned.length >= 6) break;
+  }
+
+  if (cleaned.isEmpty) return null;
+  return cleaned.join('\n');
+}
+
 abstract class UpdateService {
   Future<String> currentVersion();
 
@@ -87,7 +132,7 @@ class AmalUpdateService implements UpdateService {
       _cachedVersion = info.version;
       return info.version;
     } catch (_) {
-      return '1.5.0';
+      return '1.6.0';
     }
   }
 
@@ -185,12 +230,12 @@ class AmalUpdateService implements UpdateService {
     }
 
     final htmlUrl = '${json['html_url'] ?? ''}'.trim();
-    final body = '${json['body'] ?? ''}'.trim();
+    final body = sanitizeReleaseNotes('${json['body'] ?? ''}');
     return AppUpdateInfo(
       currentVersion: currentVersion,
       latestVersion: cleanLatest,
       source: UpdateSource.githubRelease,
-      releaseNotes: body.isEmpty ? null : body,
+      releaseNotes: body,
       downloadUrl: apkUrl ?? (htmlUrl.isEmpty ? null : htmlUrl),
       releasePageUrl: htmlUrl.isEmpty ? null : htmlUrl,
     );

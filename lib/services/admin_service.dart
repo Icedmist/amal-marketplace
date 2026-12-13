@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -23,6 +25,10 @@ abstract class AdminService {
 
   Future<List<Product>> fetchAdminProducts();
   Future<void> saveProduct(AdminProductDraft draft);
+  Future<String> uploadProductImage({
+    required Uint8List bytes,
+    required String fileName,
+  });
   Future<void> updateProductStock(String productId, int stock);
   Future<void> updateProductStatus(String productId, String status);
   Future<void> deleteProduct(String productId);
@@ -114,8 +120,23 @@ class SupabaseAdminService implements AdminService {
 
   Never _fail(Object error, String fallback) {
     if (error is PostgrestException) {
+      final lower = error.message.toLowerCase();
+      if (lower.contains('duplicate key') || lower.contains('unique')) {
+        throw AdminServiceException(
+          'An item with this name, slug, or code already exists.',
+        );
+      }
+      if (lower.contains('row-level security') ||
+          lower.contains('permission denied')) {
+        throw AdminServiceException(
+          'You do not have permission to perform this action.',
+        );
+      }
+      throw AdminServiceException(fallback);
+    }
+    if (error is StorageException) {
       throw AdminServiceException(
-        error.message.isNotEmpty ? error.message : fallback,
+        'Could not upload photo. Please check your connection and try again.',
       );
     }
     if (error is AdminServiceException) throw error;
@@ -298,14 +319,82 @@ class SupabaseAdminService implements AdminService {
   @override
   Future<void> saveProduct(AdminProductDraft draft) async {
     try {
-      final payload = draft.toPayload();
-      if (draft.id != null && draft.id!.isNotEmpty) {
-        await _supabase.from('products').update(payload).eq('id', draft.id!);
+      final isUpdate = draft.id != null && draft.id!.isNotEmpty;
+      final payload = draft.toPayload(isUpdate: isUpdate);
+      String productId;
+      if (isUpdate) {
+        productId = draft.id!;
+        await _supabase.from('products').update(payload).eq('id', productId);
       } else {
-        await _supabase.from('products').insert(payload);
+        final inserted = await _supabase
+            .from('products')
+            .insert(payload)
+            .select('id')
+            .single();
+        productId = '${inserted['id']}';
+      }
+
+      final imageUrl = (draft.imageUrl ?? '').trim();
+      if (imageUrl.isNotEmpty) {
+        try {
+          await _supabase
+              .from('product_images')
+              .update({'is_primary': false})
+              .eq('product_id', productId);
+          final existingImg = await _supabase
+              .from('product_images')
+              .select('id')
+              .eq('product_id', productId)
+              .eq('image_url', imageUrl)
+              .maybeSingle();
+          if (existingImg != null) {
+            await _supabase
+                .from('product_images')
+                .update({'is_primary': true, 'sort_order': 0})
+                .eq('id', existingImg['id']);
+          } else {
+            await _supabase.from('product_images').insert({
+              'product_id': productId,
+              'image_url': imageUrl,
+              'is_primary': true,
+              'sort_order': 0,
+            });
+          }
+        } catch (_) {
+          // Product row is already saved; gallery sync is best-effort.
+        }
       }
     } catch (error) {
       _fail(error, 'Could not save product.');
+    }
+  }
+
+  @override
+  Future<String> uploadProductImage({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    try {
+      final ext = fileName.contains('.')
+          ? fileName.split('.').last.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '')
+          : 'jpg';
+      final safeExt = ext.isEmpty ? 'jpg' : ext;
+      final contentType = switch (safeExt) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        'gif' => 'image/gif',
+        _ => 'image/jpeg',
+      };
+      final path =
+          'products/${DateTime.now().millisecondsSinceEpoch}_${slugifyText(fileName.split('.').first)}.$safeExt';
+      await _supabase.storage.from('product-images').uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(contentType: contentType, upsert: false),
+      );
+      return _supabase.storage.from('product-images').getPublicUrl(path);
+    } catch (error) {
+      _fail(error, 'Could not upload product photo.');
     }
   }
 

@@ -18,6 +18,7 @@ import 'about_screen.dart';
 import 'admin/admin_dashboard_screen.dart';
 import 'auth_screen.dart';
 import 'order_detail_screen.dart';
+import 'privacy_policy_screen.dart';
 import 'seller/seller_dashboard_screen.dart';
 import 'setup_screen.dart';
 
@@ -557,6 +558,77 @@ class _ProfileTabState extends State<_ProfileTab> {
     );
   }
 
+  Future<void> _requestAccountDeletion(AuthController auth) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Delete your account?'),
+        content: const Text(
+          'This will submit a permanent account and personal data deletion '
+          'request for your AMAL account and sign you out of this device. '
+          'Requests are completed within 7 business days.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AmalColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Request deletion'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final userEmail = auth.email ?? 'unknown';
+    final userId = auth.userId ?? '';
+
+    // Best-effort record in notifications / profile note so support sees it,
+    // and open a pre-filled deletion confirmation email if available.
+    try {
+      final supabase = context.read<SupabaseClient>();
+      if (userId.isNotEmpty) {
+        await supabase.from('notifications').insert({
+          'user_id': userId,
+          'title': 'Account deletion requested',
+          'body':
+              'Your request to permanently delete account $userEmail has been received and will be completed within 7 business days.',
+          'is_read': false,
+        });
+      }
+    } catch (_) {
+      // Non-critical if offline or running in tests.
+    }
+
+    if (!mounted) return;
+    await launchUrl(
+      Uri(
+        scheme: 'mailto',
+        path: AmalBrand.supportEmail,
+        queryParameters: {
+          'subject': 'AMAL Account Deletion Request',
+          'body':
+              'Please permanently delete my AMAL Market Link account and personal data.\n\n'
+              'Registered email: $userEmail\n'
+              'Account ID: $userId\n',
+        },
+      ),
+    );
+
+    if (!mounted) return;
+    await auth.signOut();
+    if (!mounted) return;
+    _message(
+      'Account deletion request started and you have been signed out.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthController>();
@@ -617,6 +689,49 @@ class _ProfileTabState extends State<_ProfileTab> {
         ),
         const SizedBox(height: 20),
         const _SupportSections(),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF5F5),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AmalColors.danger.withValues(alpha: 0.25),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Account & data controls',
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AmalColors.danger,
+                  fontSize: 13.5,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Need to leave AMAL? You can request permanent deletion of your account and personal data at any time.',
+                style: TextStyle(
+                  color: AmalColors.muted,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AmalColors.danger,
+                  side: const BorderSide(color: AmalColors.danger),
+                ),
+                onPressed: () => _requestAccountDeletion(auth),
+                icon: const Icon(Icons.delete_forever_outlined, size: 18),
+                label: const Text('Delete account'),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -1270,6 +1385,18 @@ class _SupportSections extends StatelessWidget {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.privacy_tip_outlined),
+          title: const Text('Privacy Policy'),
+          subtitle: const Text('How AMAL protects your data'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen()),
+            );
+          },
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.info_outline),
           title: const Text('About AMAL'),
           trailing: const Icon(Icons.chevron_right),
@@ -1339,7 +1466,9 @@ class _UpdateCheckTileState extends State<_UpdateCheckTile> {
       leading: const Icon(Icons.system_update_outlined),
       title: const Text('Check for updates'),
       subtitle: Text(
-        _version == null ? 'Play Store & AMAL releases' : 'Current version v$_version',
+        _version == null
+            ? 'Check for the latest AMAL update'
+            : 'Current version v$_version',
       ),
       trailing: _checking
           ? const SizedBox(

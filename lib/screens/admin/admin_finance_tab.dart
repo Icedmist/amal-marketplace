@@ -234,7 +234,7 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
                     ),
                   ),
                   Text(
-                    'Ref: ${p.txRef ?? '—'} · ${p.provider}',
+                    'Receipt: ${p.txRef ?? '—'} · ${p.provider}',
                     style: const TextStyle(
                       color: AmalColors.muted,
                       fontSize: 11.5,
@@ -286,7 +286,7 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
               const SizedBox(width: 10),
               const Expanded(
                 child: Text(
-                  'Payout disbursements are processed through the secured web admin console.',
+                  'Payout disbursements are processed through the secured online admin portal.',
                   style: TextStyle(fontSize: 12, color: AmalColors.muted),
                 ),
               ),
@@ -295,7 +295,7 @@ class _AdminFinanceTabState extends State<AdminFinanceTab> {
                   Uri.parse('${AmalBrand.webAppUrl}/admin/settlements'),
                   mode: LaunchMode.externalApplication,
                 ),
-                child: const Text('Web'),
+                child: const Text('Open portal'),
               ),
             ],
           ),

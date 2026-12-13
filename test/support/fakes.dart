@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:amal_marketplace/models/admin_models.dart';
 import 'package:amal_marketplace/models/order.dart';
 import 'package:amal_marketplace/models/product.dart';
@@ -158,6 +160,7 @@ class FakeAuthController extends AuthController {
   FakeAuthController({
     bool signedIn = false,
     bool isAdmin = false,
+    this.isRoleLoaded = true,
     this.sellerIdOverride,
     this.sellerBusinessNameOverride,
     this.sellerStatusOverride,
@@ -170,6 +173,8 @@ class FakeAuthController extends AuthController {
 
   String? _userId;
   bool _isAdmin;
+  @override
+  final bool isRoleLoaded;
   final String? sellerIdOverride;
   final String? sellerBusinessNameOverride;
   final String? sellerStatusOverride;
@@ -414,6 +419,14 @@ class FakeAdminService implements AdminService {
         stock: draft.stock,
       ),
     );
+  }
+
+  @override
+  Future<String> uploadProductImage({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    return 'https://example.com/product-images/$fileName';
   }
 
   @override
